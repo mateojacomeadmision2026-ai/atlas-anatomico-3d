@@ -50,7 +50,7 @@ El control adicional con `node test/phone.cjs` abrió un examen sin etiquetas po
 
 | Criterio solicitado | Estado | Evidencia y alcance |
 |---|---|---|
-| Compilación | Aprobado | npm ci y build en un árbol independiente b234ab6. Igualdad binaria del fragmento y de los 12 archivos de Pages. |
+| Compilación | Aprobado | npm ci y build en un árbol independiente en b234ab6 y c3da5da. Igualdad binaria del fragmento y de los 12 archivos de Pages. |
 | Errores críticos de JavaScript | Aprobado en las rutas probadas | [Auditoría](evidencia/auditoria.json) 14/14. WebKit con avisos de blob, sin excepciones de página. |
 | Preservación de estructuras | Aprobado en inventario | 3368 detalles masculinos, 3337 femeninos, 28 piezas del corazón. [Lateralidad](evidencia/lateralidad.json). |
 | Preservación de datos | Parcial | Ida y vuelta de copia y cuota probadas. Pendiente interrupción física durante la escritura y uso entre pestañas. |
@@ -80,3 +80,7 @@ El control adicional con `node test/phone.cjs` abrió un examen sin etiquetas po
 ## Cierre de la batería
 
 [Resumen de los 17 grupos](evidencia/bateria.log). Resultado de bash test/run-all.sh en la segunda ejecución completa, **17 de 17 superados**, salida 0. Incluye los 20 casos unitarios de aquel pase. Se volvieron a ejecutar con las tres pruebas nuevas de caché, 23/23. Son recuentos solapados. [Último control de la aplicación](evidencia/control-final.json) y [última exportación del monitor](evidencia/monitor-final.json). Las pruebas de práctica, compatibilidad con 5.1, teléfono, WebKit, estrés largo y recorridos comparativos se ejecutaron por separado.
+
+## Primer arranque de la compilación de revisión
+
+Después de la batería se desplazó la indicación inicial para despejar los pies. En c3da5da se hizo una prueba específica con [test/welcome.cjs](../test/welcome.cjs) sobre el sitio preparado. Se abrió el atlas por toque, se esperó al control del service worker y se comprobaron 3559 entradas y nueve recursos en caché. La pista quedó a la izquierda sin cruzarse con las etiquetas ni las herramientas en [1180 × 820](evidencia/inicio-1180.webp) y [393 × 852](evidencia/inicio-393.webp). No se registraron excepciones de página. Los 17 grupos corresponden al pase anterior a ese ajuste.

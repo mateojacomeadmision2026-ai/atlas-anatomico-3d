@@ -87,4 +87,4 @@ Para los seis escenarios con cinco repeticiones se indican P50 / P95 en milisegu
 
 La vuelta completa sobre CPU ocupada registró 0,54 y 0,37 FPS. En L se completaron 15 y 13 pasos, respectivamente. El tiempo total de L depende de cuándo termina el último paso. No mide capacidad térmica ni sustituye la sesión prolongada de estudio. La serie de [estrés](evidencia/estres.json) aporta además 20 cambios completos sin red. Ver [resultados y protocolo](PRUEBAS_V6.md).
 
-Los tamaños de archivo de la tabla aislada corresponden a la compilación medida. Tras ajustar el diagnóstico y los rótulos, el HTML independiente tiene 14 773 128 bytes y el índice PWA, 2 380 686. Los seis paquetes mantienen el mismo contenido que en la medición de desarrollo.
+Los tamaños de archivo de la tabla aislada corresponden a la compilación medida. Tras ajustar el diagnóstico, los rótulos y la pista inicial, el HTML independiente tiene 14 773 261 bytes y el índice PWA, 2 380 819. Los seis paquetes mantienen el mismo contenido que en la medición de desarrollo.

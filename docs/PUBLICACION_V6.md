@@ -58,3 +58,13 @@ git -C ../corpus-retorno push origin HEAD:gh-pages
 ```
 
 Revisar los cambios antes del commit y verificar en la vista previa de recuperación con un origen independiente. El generador rechaza un directorio de recuperación preexistente. En una repetición mover primero la copia anterior a un directorio de respaldo. Los comandos con push son instrucciones para el propietario después de autorizar el despliegue. No se ejecutaron en esta revisión.
+
+## Paquete comprobado
+
+La compilación limpia de c3da5da reprodujo los 12 archivos de distribución y el fragmento integrado. Se cotejó cada archivo servido en la vista previa y cada archivo extraído del ZIP con las [huellas SHA-256](evidencia/SHA256SUMS). Para comprobar una copia descomprimida en dist/pwa ejecutar desde el repositorio lo siguiente.
+
+```sh
+(cd dist/pwa && sha256sum -c ../../docs/evidencia/SHA256SUMS)
+```
+
+El archivo corpus-3d-6.0-dev.1.zip entregado tiene SHA-256 `262be2f00547e792812e7ec8eac407611938620427054be58daab60763e07417`. Al volver a comprimir pueden cambiar las fechas internas del ZIP. Comparar también las huellas individuales.
