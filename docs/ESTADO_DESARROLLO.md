@@ -5,3 +5,4 @@
 3. Scale y diagnóstico en renderer/ y ui/. Cambio gradual, render bajo demanda, registro y prueba de órbita. La prueba unitaria de histéresis pasa. En el navegador, una lectura durante la recarga del cuaderno devolvió cero notas. Verificar tras el nuevo arranque.
 4. Códec compartido, worker transferible con alternativa, índices de detalle adaptables y lotes estáticos. La primera serie con carga concurrente registró 75 llamadas, 1 textura y 4,9 ms de envío P50. No usar sus FPS para comparar. Siguiente paso, recuperar geometría original verificable.
 5. Se contrastaron 3368 fuentes y se recuperaron 119 mallas. Auditoría de lateralidad 2700 piezas, 0 inversiones detectadas. Atribuciones y herramientas en assets y tools. Siguiente etapa, tejidos e iluminación.
+6. Clasificación y paleta tisular, luz de estudio y detalle de fibras. Prueba de tejidos aprobada. Próxima etapa, entrada de puntero y encuadre.

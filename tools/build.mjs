@@ -15,7 +15,8 @@ const head = `<title>Atlas Anatómico 3D</title>
 <meta name="theme-color" content="#f5f5f7">
 <style>${css}</style>`;
 // Atribución visible en el propio archivo (CC BY 4.0)
-const credit = `<!-- Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); preparados por open-anatomy-3d (CC BY 4.0) y modificados (simplificación, estructuras procedurales). Piezas adicionales: Z-Anatomy (Svitylo 3D Anatomy Data 1.2.0), CC BY-SA 4.0; mallas derivadas compartidas bajo CC BY-SA 4.0. Three.js y meshoptimizer: MIT. -->`;
+const notices=['ATTRIBUTION-svitylo.md','ATTRIBUTION-open-anatomy-3d.md'].map(n=>fs.readFileSync(path.join(root,'assets',n),'utf8')).join('\n').replace(/--/g,'—');
+const credit = `<!-- ${notices} -->\n<!-- Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); preparados por open-anatomy-3d (CC BY 4.0) y modificados (simplificación, estructuras procedurales). Piezas adicionales: Z-Anatomy (Svitylo 3D Anatomy Data 1.2.0), CC BY-SA 4.0; mallas derivadas compartidas bajo CC BY-SA 4.0. Three.js y meshoptimizer: MIT. -->`;
 const body = `${head}\n${credit}\n${['male-lite', 'female-lite', 'male-full', 'female-full', 'detail-male', 'z-male'].map(glb).join('\n')}\n<script>${js}</script>`;
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/atlas-anatomico-3d.html'), body);

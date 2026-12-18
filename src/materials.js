@@ -20,6 +20,19 @@ export function tissueOf(m) {
     if (/suspensory ligament/.test(en)) return 'ligament'; if (/\blens\b/.test(en)) return 'lens'; if (/iris/.test(en)) return 'iris';
     if (/sclera/.test(en)) return 'sclera'; if (/choroid/.test(en)) return 'choroid'; if (/retina/.test(en)) return 'retina';
   }
+  if(k==='nerve'&&/gangli/.test(en))return 'ganglion';
+  if(!['artery','vein','nerve','bone'].includes(k)){
+    if(/dura mater|arachnoid mater|pia mater/.test(en))return 'meninges';
+    if(/cerebell/.test(en)&&m.sys==='snc')return 'cerebellum';
+    if(/brainstem|brain stem|medulla oblongata|^pons\\b|midbrain/.test(en)&&m.sys==='snc')return 'brainstem';
+    if(/spinal cord/.test(en))return 'cord';
+    if(/adipose|fat pad/.test(en))return 'fat';
+    if(m.sys==='cv'&&/valve|cusp|leaflet|chorda/.test(en))return 'valve';
+    if(m.sys==='cv'&&/heart|ventricle|atrium|myocard|papillary|auricle|cardiac/.test(en))return 'myocardium';
+    if(/urinary bladder/.test(en))return 'bladder';
+    if(/pancrea/.test(en))return 'pancreas';
+    if(/stomach|gastric fundus/.test(en))return 'stomach';
+  }
   if (k === 'muscle') return /myocard|ventric|atri(um|al)|papillary|trabecul|heart|cardiac/.test(en) ? 'myocardium' : 'muscle';
   if (k === 'fascia') return /aponeuros|tendon|tendin|retinacul|iliotibial|galea|epicranial|central tendon/.test(en) ? 'tendon' : 'fascia';
   if (k === 'ligament') return 'ligament'; if (k === 'bursa') return 'bursa'; if (k === 'lymph') return 'lymph';
@@ -42,16 +55,25 @@ export function tissueOf(m) {
 // r: rugosidad · s: intensidad especular · cc/ccr: capa húmeda (clearcoat) · sh/shc/shr: terciopelo (sheen)
 // va/vf: amplitud/frecuencia de la variación de tono · col/op: color y opacidad propios (ojo) · fx: efecto extra del sombreador
 export const TISSUE = {
-  muscle: { r: 0.55, s: 0.42, sh: 0.35, shc: '#ffd3c8', shr: 0.55, va: 0.11, vf: 32, fx: 'fiber' },
-  myocardium: { r: 0.45, s: 0.5, cc: 0.25, ccr: 0.35, va: 0.08, vf: 38 },
-  tendon: { r: 0.3, s: 0.6, cc: 0.35, ccr: 0.28, sh: 0.5, shc: '#ffffff', shr: 0.4, va: 0.05, vf: 60 },
-  fascia: { r: 0.38, s: 0.5, cc: 0.25, ccr: 0.38, va: 0.05, vf: 45 },
+  ganglion:{r:.58,s:.28,col:'#e1ae53',va:.06,vf:50},
+  meninges:{r:.49,s:.32,col:'#ddc6bd',va:.05,vf:28},
+  cerebellum:{r:.62,s:.28,col:'#d9998a',va:.06,vf:28},
+  brainstem:{r:.61,s:.32,col:'#dfa689',va:.06,vf:28},
+  cord:{r:.52,s:.31,col:'#ebd5b0',va:.06,vf:28},
+  fat:{r:.69,s:.29,col:'#dfb764',va:.08,vf:38},
+  stomach:{r:.49,s:.39,col:'#cd887c',va:.08,vf:30},
+  pancreas:{r:.62,s:.32,col:'#e1b173',va:.11,vf:38},
+  bladder:{r:.42,s:.42,col:'#d09e92',va:.06,vf:38},
+  muscle: { r: 0.69, s: 0.28, sh: 0.16, shc: '#ffd3c8', shr: 0.55, va: 0.11, vf: 32, fx: 'fiber' },
+  myocardium: { col:"#a84440", r: 0.61, s: 0.3, cc: 0.09, ccr: 0.35, va: 0.08, vf: 38 },
+  tendon: { col:"#f0e4ce", r: 0.48, s: 0.6, cc: 0.35, ccr: 0.28, sh: 0.5, shc: '#ffffff', shr: 0.4, va: 0.05, vf: 60 },
+  fascia: { col:"#d7bba1", r: 0.55, s: 0.5, cc: 0.25, ccr: 0.38, va: 0.05, vf: 45 },
   ligament: { r: 0.36, s: 0.55, cc: 0.3, ccr: 0.32, va: 0.05, vf: 50 },
   bursa: { r: 0.3, s: 0.55, cc: 0.5, ccr: 0.25, va: 0.03, vf: 40 },
-  bone: { r: 0.8, s: 0.32, va: 0.08, vf: 16, fx: 'pore' },
+  bone: { col:"#ead8b9", r: 0.84, s: 0.32, va: 0.08, vf: 16, fx: 'pore' },
   sinus: { r: 0.6, s: 0.4, va: 0.03, vf: 20 },
   tooth: { r: 0.22, s: 0.7, cc: 0.6, ccr: 0.12, va: 0.03, vf: 60 },
-  cartilage: { r: 0.3, s: 0.6, cc: 0.45, ccr: 0.22, va: 0.04, vf: 40 },
+  cartilage: { col:"#a7ceca", r: 0.48, s: 0.6, cc: 0.45, ccr: 0.22, va: 0.04, vf: 40 },
   artery: { r: 0.32, s: 0.55, cc: 0.5, ccr: 0.22, va: 0.05, vf: 30 },
   vein: { r: 0.34, s: 0.55, cc: 0.5, ccr: 0.22, va: 0.05, vf: 30 },
   nerve: { r: 0.45, s: 0.45, sh: 0.4, shc: '#fff3d0', shr: 0.5, va: 0.06, vf: 50 },
@@ -62,7 +84,7 @@ export const TISSUE = {
   kidney: { r: 0.32, s: 0.5, cc: 0.45, ccr: 0.25, va: 0.06, vf: 30 },
   spleen: { r: 0.32, s: 0.5, cc: 0.45, ccr: 0.25, va: 0.06, vf: 30 },
   gland: { r: 0.42, s: 0.45, cc: 0.3, ccr: 0.35, va: 0.09, vf: 55 },
-  valve: { r: 0.3, s: 0.55, cc: 0.4, ccr: 0.25, va: 0.04, vf: 40 },
+  valve: { col:"#efc7a9", r: 0.3, s: 0.55, cc: 0.4, ccr: 0.25, va: 0.04, vf: 40 },
   organ: { r: 0.38, s: 0.5, cc: 0.4, ccr: 0.3, va: 0.07, vf: 30 },
   skin: { r: 0.58, s: 0.38, sh: 0.25, shc: '#ffe8dc', shr: 0.6, va: 0.05, vf: 9 },
   lymph: { r: 0.4, s: 0.45, cc: 0.3, ccr: 0.3, va: 0.05, vf: 40 },
@@ -116,11 +138,13 @@ export function patchMaterial(mat, T, aux) {
   if (uFiber > 0.0 && dot(vFibW, vFibW) > 0.25) {
     vec3 fW = normalize(vFibW); vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
     vec3 q = cross(nW, fW); float ql = length(q);
-    if (ql > 0.05) { q /= ql; float u = dot(vPosW, q), w = dot(vPosW, fW);
+    if (ql > 0.05) { q /= ql; vec3 ref = abs(fW.y) < .82 ? vec3(0,1,0) : vec3(1,0,0);
+      vec3 tangent = normalize(cross(fW,ref));
+      float u = dot(vPosW,tangent) + .58 * dot(vPosW,cross(fW,tangent)), w = dot(vPosW, fW);
       float ph1 = u * 1050.0 + 1.3 * sin(w * 90.0) + 0.7 * sin(u * 230.0);
       float ph2 = u * 2600.0 + 1.6 * sin(w * 170.0) + 0.8 * sin(u * 310.0);
-      float a1 = uFiber * 0.20 * clamp(1.6 - fwidth(ph1), 0.0, 1.0);
-      float a2 = uFiber * 0.16 * clamp(1.6 - fwidth(ph2), 0.0, 1.0);
+      float a1 = uFiber * 0.14 * clamp(2.4 - fwidth(ph1), 0.0, 1.0);
+      float a2 = uFiber * 0.08 * clamp(1.6 - fwidth(ph2), 0.0, 1.0);
       vec3 qV = normalize((viewMatrix * vec4(q, 0.0)).xyz);
       normal = normalize(normal + qV * (a1 * cos(ph1) + a2 * cos(ph2)));
       diffuseColor.rgb *= 1.0 - 0.5 * (a1 * (0.5 + 0.5 * sin(ph1)) + a2 * (0.5 + 0.5 * sin(ph2))); } }`;

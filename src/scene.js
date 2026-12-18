@@ -66,10 +66,9 @@ export class Viewer {
     host.appendChild(this.renderer.domElement);
     // pérdida/recuperación del contexto WebGL (p. ej. iOS al pasar a segundo plano o GPU reiniciada)
     this.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.contextLost = true; this.opts.onContext?.('lost'); });
-    this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.contextLost = false; this._applyProfile(); this.dirty(); this.opts.onContext?.('restored'); });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.contextLost = false;this.envTarget?.dispose();this._env=undefined;this.scene.environment=null;this.releaseAO();this._applyProfile(); this.dirty(); this.opts.onContext?.('restored'); });
     this.scene = new THREE.Scene();
     // reflejo ambiental suave (estudio): da volumen y brillo «húmedo» sin texturas externas
-    try { const pm = new THREE.PMREMGenerator(this.renderer); const room=new RoomEnvironment();this.envTarget=pm.fromScene(room, 0.04);this._env=this.envTarget.texture;room.dispose(); this.scene.environment = this._env; this.scene.environmentIntensity = 0.45; pm.dispose(); } catch (e) { console.warn('Entorno no disponible',e);this._env = null; }
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.01, 20);
     this.camera.position.set(0, 1.0, 3.6);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -81,10 +80,10 @@ export class Viewer {
     this.controls.addEventListener('change', () => this.dirty());
     this.controls.addEventListener('start', () => { this.controls._interacting = true; this._anim = null; }); // tocar el modelo interrumpe el centrado animado
     this.controls.addEventListener('end', () => { this.controls._interacting = false; this.dirty(); });
-    const hemi = new THREE.HemisphereLight(0xfff6ee, 0x404858, 1.1); this.scene.add(hemi);
-    this.key = new THREE.DirectionalLight(0xffffff, 1.6); this.key.position.set(1.2, 2.2, 2.6); this.scene.add(this.key);
-    const rim = new THREE.DirectionalLight(0xcfe4ff, 0.9); rim.position.set(-2, 1.5, -2.5); this.scene.add(rim);
-    this.camLight = new THREE.DirectionalLight(0xffffff, 0.6); this.scene.add(this.camLight);
+    const hemi = new THREE.HemisphereLight(0xfff5ed, 0x828fa5, 1.36); this.scene.add(hemi);
+    this.key = new THREE.DirectionalLight(0xfff3e6, 1.85); this.key.position.set(-1.9, 2.45, 2.25); this.scene.add(this.key);
+    const rim = new THREE.DirectionalLight(0xd6eaff, 1.12); rim.position.set(2.2, 1.45, -2.4); this.scene.add(rim);
+    this.camLight = new THREE.DirectionalLight(0xfffaf7, 0.72); this.scene.add(this.camLight);
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.lesionGroup = new THREE.Group(); this.scene.add(this.lesionGroup);
     this.S = new Map();
@@ -148,6 +147,9 @@ export class Viewer {
     this._setLowRes(false);
     this.aoOn=!!P.ao&&!this.light&&this.renderer.capabilities.isWebGL2&&!this.aoAutoOff;
     this._aoPending=this.aoOn;if(!this.aoOn)this.releaseAO();
+    if(P.env&&this._env===undefined){
+    try { const pm = new THREE.PMREMGenerator(this.renderer); const room=new RoomEnvironment();this.envTarget=pm.fromScene(room, 0.04);this._env=this.envTarget.texture;room.dispose(); this.scene.environment = this._env; this.scene.environmentIntensity = 0.32; pm.dispose(); } catch (e) { console.warn('Entorno no disponible',e);this._env = null; }
+    }
     if(this._env!==undefined)this.scene.environment=P.env?this._env:null;
     this.resize();
   }
@@ -242,14 +244,16 @@ export class Viewer {
     const m = meta || { sys: 'org', layer: 3, col: '#999' };
     // material por tejido (físico con capa húmeda y terciopelo; estándar en el perfil Ligero)
     const tissue = tissueOf({ ...m, key }); const T = TISSUE[tissue] || TISSUE.organ;
-    const mat = makeMaterial(tissue, { color: T.col || m.col, physical: this.profile !== 'ligero' && !this.light, aux: !!mesh.geometry.attributes.fiber, clippingPlanes: this.clipPlanes });
+    const tint=new THREE.Color(T.col||m.col);
+    if(tissue==='muscle')tint.lerp(new THREE.Color('#993d39'),.35);
+    const mat = makeMaterial(tissue, { color: tint, physical: this.profile !== 'ligero' && !this.light, aux: !!mesh.geometry.attributes.fiber, clippingPlanes: this.clipPlanes });
     setOffset(mat, m.sys);
     if (procedural && mesh.material?.userData?.keep) { /* material propio */ }
     if (m.zo != null) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1 - m.zo; mat.polygonOffsetUnits = -2 - 3 * m.zo; }
     mesh.material = mat;
     const g = mesh.geometry; g.computeBoundingBox(); g.computeBoundingSphere();
     const center = g.boundingBox.getCenter(V());
-    const s = { key, mesh, zo: m.zo, sys: m.sys, layer: m.layer, tissue, baseColor: new THREE.Color(T.col || m.col), center, radius: g.boundingSphere.radius, procedural, basePos: mesh.position.clone(), baseOpacity: m.op ?? T.op ?? 1 };
+    const s = { key, mesh, zo: m.zo, sys: m.sys, layer: m.layer, tissue, baseColor: tint, center, radius: g.boundingSphere.radius, procedural, basePos: mesh.position.clone(), baseOpacity: m.op ?? T.op ?? 1 };
     s.anchor = this._surfaceAnchor(g, center);
     mesh.userData.key = key;
     this.S.set(key, s);
@@ -609,7 +613,8 @@ export class Viewer {
     await this._buildBatches(tok);
     if (tok !== this._detailTok) return false;
     // compila los sombreadores antes del primer dibujo (en paralelo si la GPU lo admite): evita un bloqueo largo al terminar la carga
-    try { if (this.renderer.compileAsync) await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise(r => setTimeout(r, 8000))]); } catch (e) {console.warn('Precompilación',e)}
+    this.applyAll();
+    try { if (!this.software && this.renderer.compileAsync) await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise(r => setTimeout(r, 8000))]); } catch (e) {console.warn('Precompilación',e)}
     if (tok !== this._detailTok) return false;
     this.detailLoaded = true; this._pregSig = undefined; this.lodCount = nLod;
     this.applyAll();return true;
