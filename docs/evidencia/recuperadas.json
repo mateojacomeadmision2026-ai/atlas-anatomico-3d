@@ -1,0 +1,835 @@
+[
+ [
+  "fma55704",
+  "Primer molar inferior izquierdo (pieza 36)",
+  208,
+  1606,
+  0.028
+ ],
+ [
+  "fma55693",
+  "Primer premolar inferior izquierdo (pieza 34)",
+  208,
+  900,
+  0.149
+ ],
+ [
+  "fma55703",
+  "Segundo molar inferior izquierdo (pieza 37)",
+  208,
+  1492,
+  0.099
+ ],
+ [
+  "fma55692",
+  "Segundo premolar inferior izquierdo (pieza 35)",
+  208,
+  890,
+  0.091
+ ],
+ [
+  "fma57143",
+  "Incisivo central inferior izquierdo (pieza 31)",
+  208,
+  642,
+  0.099
+ ],
+ [
+  "fma57141",
+  "Incisivo lateral inferior izquierdo (pieza 32)",
+  208,
+  640,
+  0.023
+ ],
+ [
+  "fma55687",
+  "Canino inferior izquierdo (pieza 33)",
+  208,
+  720,
+  0.054
+ ],
+ [
+  "fma55699",
+  "Primer molar superior izquierdo (pieza 26)",
+  208,
+  1812,
+  0.141
+ ],
+ [
+  "fma55690",
+  "Primer premolar superior izquierdo (pieza 24)",
+  208,
+  1098,
+  0.103
+ ],
+ [
+  "fma55700",
+  "Segundo molar superior izquierdo (pieza 27)",
+  208,
+  1598,
+  0.089
+ ],
+ [
+  "fma55691",
+  "Segundo premolar superior izquierdo (pieza 25)",
+  208,
+  1114,
+  0.062
+ ],
+ [
+  "fma55682",
+  "Incisivo central superior izquierdo (pieza 21)",
+  208,
+  792,
+  0.124
+ ],
+ [
+  "fma55683",
+  "Incisivo lateral superior izquierdo (pieza 22)",
+  208,
+  728,
+  0.081
+ ],
+ [
+  "fma55799",
+  "Canino superior izquierdo (pieza 23)",
+  208,
+  770,
+  0.075
+ ],
+ [
+  "fma55705",
+  "Primer molar inferior derecho (pieza 46)",
+  208,
+  1594,
+  0.129
+ ],
+ [
+  "fma55694",
+  "Primer premolar inferior derecho (pieza 44)",
+  208,
+  920,
+  0.109
+ ],
+ [
+  "fma55706",
+  "Segundo molar inferior derecho (pieza 47)",
+  208,
+  1454,
+  0.181
+ ],
+ [
+  "fma55695",
+  "Segundo premolar inferior derecho (pieza 45)",
+  208,
+  908,
+  0.091
+ ],
+ [
+  "fma57142",
+  "Incisivo central inferior derecho (pieza 41)",
+  208,
+  648,
+  0.119
+ ],
+ [
+  "fma57140",
+  "Incisivo lateral inferior derecho (pieza 42)",
+  208,
+  614,
+  0.105
+ ],
+ [
+  "fma55686",
+  "Canino inferior derecho (pieza 43)",
+  208,
+  722,
+  0.05
+ ],
+ [
+  "fma55698",
+  "Primer molar superior derecho (pieza 16)",
+  208,
+  1792,
+  0.211
+ ],
+ [
+  "fma55689",
+  "Primer premolar superior derecho (pieza 14)",
+  208,
+  1096,
+  0.199
+ ],
+ [
+  "fma55688",
+  "Segundo premolar superior derecho (pieza 15)",
+  208,
+  1122,
+  0.039
+ ],
+ [
+  "fma55681",
+  "Incisivo central superior derecho (pieza 11)",
+  208,
+  792,
+  0.082
+ ],
+ [
+  "fma55680",
+  "Incisivo lateral superior derecho (pieza 12)",
+  208,
+  706,
+  0.111
+ ],
+ [
+  "fma55798",
+  "Canino superior derecho (pieza 13)",
+  208,
+  760,
+  0.091
+ ],
+ [
+  "fma12521",
+  "Tercera vértebra cervical (C3)",
+  1280,
+  1766,
+  0.028
+ ],
+ [
+  "fma12522",
+  "Cuarta vértebra cervical (C4)",
+  1280,
+  2062,
+  0.063
+ ],
+ [
+  "fma12523",
+  "Quinta vértebra cervical (C5)",
+  1280,
+  1934,
+  0.02
+ ],
+ [
+  "fma12524",
+  "Sexta vértebra cervical (C6)",
+  1280,
+  1928,
+  0.091
+ ],
+ [
+  "fma12525",
+  "Séptima vértebra cervical (C7)",
+  1280,
+  1520,
+  0.004
+ ],
+ [
+  "fma12519",
+  "Atlas (C1)",
+  1280,
+  1514,
+  0.005
+ ],
+ [
+  "fma12520",
+  "Axis (C2)",
+  1280,
+  2028,
+  0.132
+ ],
+ [
+  "fma53650",
+  "Maxilar izquierdo",
+  1936,
+  3598,
+  0.079
+ ],
+ [
+  "fma53656",
+  "Hueso palatino izquierdo",
+  1280,
+  1606,
+  0.002
+ ],
+ [
+  "fma53649",
+  "Maxilar derecho",
+  1890,
+  3660,
+  0.089
+ ],
+ [
+  "fma53655",
+  "Hueso palatino derecho",
+  1280,
+  1486,
+  0.007
+ ],
+ [
+  "fma52736",
+  "Hueso esfenoides",
+  3562,
+  4238,
+  0.073
+ ],
+ [
+  "fma9710",
+  "Vómer",
+  1280,
+  1586,
+  0.06
+ ],
+ [
+  "fma32530",
+  "Músculo recto posterior mayor de la cabeza derecho",
+  720,
+  1002,
+  0.004
+ ],
+ [
+  "fma46292",
+  "Músculo digástrico derecho",
+  720,
+  1350,
+  0.099
+ ],
+ [
+  "fma46321",
+  "Músculo milohioideo derecho",
+  720,
+  1334,
+  0.194
+ ],
+ [
+  "fma46309",
+  "Músculo largo de la cabeza derecho",
+  718,
+  938,
+  0.004
+ ],
+ [
+  "fma71442",
+  "Músculos intertransversos anteriores del cuello",
+  716,
+  1246,
+  0.005
+ ],
+ [
+  "fma13388",
+  "Músculo escaleno posterior derecho",
+  720,
+  1204,
+  0.005
+ ],
+ [
+  "fma32531",
+  "Músculo recto posterior mayor de la cabeza izquierdo",
+  720,
+  926,
+  0.004
+ ],
+ [
+  "fma46293",
+  "Músculo digástrico izquierdo",
+  720,
+  1576,
+  0.101
+ ],
+ [
+  "fma46322",
+  "Músculo milohioideo izquierdo",
+  720,
+  1278,
+  0.005
+ ],
+ [
+  "fma46310",
+  "Músculo largo de la cabeza izquierdo",
+  720,
+  856,
+  0.099
+ ],
+ [
+  "fma71443",
+  "Músculos intertransversos posteriores del cuello",
+  720,
+  1318,
+  0.004
+ ],
+ [
+  "fma13391",
+  "Músculo escaleno medio izquierdo",
+  720,
+  1264,
+  0.096
+ ],
+ [
+  "fma13349",
+  "Músculo omohioideo izquierdo",
+  720,
+  1178,
+  0.005
+ ],
+ [
+  "fma13389",
+  "Músculo escaleno posterior izquierdo",
+  720,
+  1170,
+  0.189
+ ],
+ [
+  "fma42398",
+  "Músculos lumbricales de la mano derecha",
+  708,
+  1634,
+  0.385
+ ],
+ [
+  "fma42399",
+  "Músculos lumbricales de la mano izquierda",
+  714,
+  1634,
+  0.285
+ ],
+ [
+  "fma72665",
+  "Circunvolución (giro) poscentral derecho",
+  720,
+  3012,
+  0.347
+ ],
+ [
+  "fma72666",
+  "Circunvolución (giro) poscentral izquierdo",
+  720,
+  2972,
+  0.348
+ ],
+ [
+  "fma72662",
+  "Circunvolución (giro) precentral izquierdo",
+  720,
+  3340,
+  0.403
+ ],
+ [
+  "fma72661",
+  "Circunvolución (giro) precentral derecho",
+  720,
+  3386,
+  0.231
+ ],
+ [
+  "fma72656",
+  "Circunvolución (giro) frontal medio izquierdo",
+  720,
+  2506,
+  0.459
+ ],
+ [
+  "fma72655",
+  "Circunvolución (giro) frontal medio derecho",
+  720,
+  2478,
+  0.06
+ ],
+ [
+  "fma72654",
+  "Circunvolución (giro) frontal superior izquierdo",
+  720,
+  4042,
+  0.569
+ ],
+ [
+  "fma72653",
+  "Circunvolución (giro) frontal superior derecho",
+  720,
+  4112,
+  0.807
+ ],
+ [
+  "fma72672",
+  "Lobulillo parietal superior izquierdo",
+  720,
+  4216,
+  0.34
+ ],
+ [
+  "fma72671",
+  "Lobulillo parietal superior derecho",
+  720,
+  4394,
+  0.348
+ ],
+ [
+  "fma72668",
+  "Circunvolución (giro) supramarginal izquierdo",
+  720,
+  2104,
+  0.29
+ ],
+ [
+  "fma72667",
+  "Circunvolución (giro) supramarginal derecho",
+  720,
+  2090,
+  0.226
+ ],
+ [
+  "fma72658",
+  "Circunvolución (giro) frontal inferior izquierdo",
+  720,
+  2702,
+  0.176
+ ],
+ [
+  "fma72657",
+  "Circunvolución (giro) frontal inferior derecho",
+  720,
+  2644,
+  0.289
+ ],
+ [
+  "fma260791",
+  "Sustancia blanca del hemisferio cerebral derecho",
+  718,
+  10746,
+  1.204
+ ],
+ [
+  "fma72669",
+  "Circunvolución (giro) angular derecho",
+  720,
+  2886,
+  0.234
+ ],
+ [
+  "fma72670",
+  "Circunvolución (giro) angular izquierdo",
+  720,
+  2874,
+  0.234
+ ],
+ [
+  "fma72718",
+  "Circunvolución (giro) del cíngulo izquierdo",
+  720,
+  1480,
+  0.234
+ ],
+ [
+  "fma72717",
+  "Circunvolución (giro) del cíngulo derecho",
+  720,
+  1538,
+  0.284
+ ],
+ [
+  "fma86464",
+  "Cuerpo calloso",
+  720,
+  6650,
+  0.005
+ ],
+ [
+  "fma72978",
+  "Ínsula izquierda",
+  720,
+  1962,
+  0.227
+ ],
+ [
+  "fma72977",
+  "Ínsula derecha",
+  720,
+  1928,
+  0.004
+ ],
+ [
+  "fma75351",
+  "Agujero interventricular",
+  720,
+  1016,
+  0.005
+ ],
+ [
+  "fma72907",
+  "Cápsula interna izquierda",
+  720,
+  2362,
+  0.058
+ ],
+ [
+  "fma72906",
+  "Cápsula interna derecha",
+  720,
+  2362,
+  0.056
+ ],
+ [
+  "fma78450",
+  "Ventrículo lateral izquierdo",
+  720,
+  3952,
+  0.055
+ ],
+ [
+  "fma78449",
+  "Ventrículo lateral derecho",
+  720,
+  3962,
+  0.169
+ ],
+ [
+  "fma72805",
+  "Parte posterior del circunvolución (giro) temporal superior izquierdo",
+  720,
+  1806,
+  0.061
+ ],
+ [
+  "fma72804",
+  "Parte posterior del circunvolución (giro) temporal superior derecho",
+  720,
+  1840,
+  0.228
+ ],
+ [
+  "fma61934",
+  "Plexo corióideo del hemisferio cerebral",
+  720,
+  5164,
+  0.117
+ ],
+ [
+  "fma72925",
+  "Fórnix izquierdo",
+  720,
+  1488,
+  0.003
+ ],
+ [
+  "fma72924",
+  "Fórnix derecho",
+  720,
+  1484,
+  0.057
+ ],
+ [
+  "fma78454",
+  "Tercer ventrículo",
+  720,
+  1130,
+  0.058
+ ],
+ [
+  "fma72801",
+  "Parte anterior del circunvolución (giro) temporal superior izquierdo",
+  720,
+  1486,
+  0.174
+ ],
+ [
+  "fma72800",
+  "Parte anterior del circunvolución (giro) temporal superior derecho",
+  720,
+  1436,
+  0.169
+ ],
+ [
+  "fma72976",
+  "Lóbulo occipital izquierdo",
+  720,
+  3484,
+  0.287
+ ],
+ [
+  "fma72975",
+  "Lóbulo occipital derecho",
+  720,
+  3554,
+  0.347
+ ],
+ [
+  "fma62008",
+  "Hipotálamo",
+  718,
+  2576,
+  0.117
+ ],
+ [
+  "fma72686",
+  "Circunvolución (giro) temporal medio izquierdo",
+  720,
+  1748,
+  0.111
+ ],
+ [
+  "fma72685",
+  "Circunvolución (giro) temporal medio derecho",
+  720,
+  1632,
+  0.116
+ ],
+ [
+  "fma72690",
+  "Circunvolución (giro) fusiforme izquierdo",
+  720,
+  1332,
+  0.114
+ ],
+ [
+  "fma72689",
+  "Circunvolución (giro) fusiforme derecho",
+  720,
+  1310,
+  0.226
+ ],
+ [
+  "fma72688",
+  "Circunvolución (giro) temporal inferior izquierdo",
+  720,
+  1828,
+  0.283
+ ],
+ [
+  "fma72687",
+  "Circunvolución (giro) temporal inferior derecho",
+  720,
+  1838,
+  0.232
+ ],
+ [
+  "fma49050",
+  "Músculo oblicuo inferior derecho",
+  720,
+  922,
+  0.003
+ ],
+ [
+  "fma49049",
+  "Músculo elevador del párpado superior izquierdo",
+  720,
+  1096,
+  0.005
+ ],
+ [
+  "fma49051",
+  "Músculo oblicuo inferior izquierdo",
+  720,
+  890,
+  0.004
+ ],
+ [
+  "fma78469",
+  "Cuarto ventrículo",
+  720,
+  2148,
+  0.057
+ ],
+ [
+  "fma62004",
+  "Médula oblonga",
+  720,
+  2718,
+  0.062
+ ],
+ [
+  "fma67944",
+  "Cerebelo",
+  720,
+  10492,
+  0.514
+ ],
+ [
+  "fma46731",
+  "Músculo tensor del velo del paladar derecho",
+  720,
+  3048,
+  0.062
+ ],
+ [
+  "fma46729",
+  "Músculo elevador del velo del paladar izquierdo",
+  720,
+  2706,
+  0.115
+ ],
+ [
+  "fma46670",
+  "Músculo salpingofaríngeo izquierdo",
+  720,
+  2010,
+  0.004
+ ],
+ [
+  "fma46668",
+  "Músculo estilofaríngeo izquierdo",
+  720,
+  978,
+  0.058
+ ],
+ [
+  "fma46634",
+  "Músculo constrictor medio de la faringe derecho",
+  720,
+  2508,
+  0.119
+ ],
+ [
+  "fma46633",
+  "Músculo constrictor medio de la faringe izquierdo",
+  720,
+  2536,
+  0.061
+ ],
+ [
+  "fma46636",
+  "Músculo constrictor inferior de la faringe izquierdo",
+  720,
+  2176,
+  0.347
+ ],
+ [
+  "fma46635",
+  "Músculo constrictor inferior de la faringe derecho",
+  720,
+  2214,
+  0.174
+ ],
+ [
+  "fma46702",
+  "Músculo geniogloso izquierdo",
+  720,
+  2542,
+  0.06
+ ],
+ [
+  "fma46704",
+  "Músculo hiogloso izquierdo",
+  720,
+  1392,
+  0.062
+ ],
+ [
+  "fma46703",
+  "Músculo hiogloso derecho",
+  720,
+  1352,
+  0.004
+ ],
+ [
+  "fma46577",
+  "Músculo cricoaritenoideo posterior derecho",
+  720,
+  2094,
+  0.06
+ ],
+ [
+  "fma46613",
+  "Parte oblicua del músculo cricotiroideo derecho",
+  720,
+  2456,
+  0.056
+ ]
+]

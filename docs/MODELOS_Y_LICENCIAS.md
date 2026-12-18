@@ -24,3 +24,7 @@
 ## Imágenes
 
 El atlas **no incluye** imágenes histológicas ni radiológicas: no se incorporaron recursos sin verificar su licencia (ver LIMITACIONES).
+
+## 6.0 en desarrollo
+
+Se recuperaron 119 piezas de BodyParts3D de abussola-med-models 1.2.0 bajo CC BY 4.0. Se compararon los catálogos y avisos de open-anatomy-3d 0.1.0 y Svitylo 1.2.0. Véanse [atribuciones completas de Svitylo](../assets/ATTRIBUTION-svitylo.md), [licencias y auditorías pendientes](../assets/LICENSES-svitylo.md) y [crédito del modelo base](../assets/ATTRIBUTION-open-anatomy-3d.md). Incluyen Brain for Blender, OpenEar, University of Dundee y HRA. Se conserva CompartirIgual 4.0 en datos derivados de Z-Anatomy. El estado de auditoría del proveedor es pendiente. El inventario de piezas derivado del catálogo se comparte bajo CC BY-SA 4.0.

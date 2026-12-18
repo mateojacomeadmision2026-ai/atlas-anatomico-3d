@@ -29,21 +29,8 @@ const boxD = (a, b) => Math.max(...[0, 1, 2].flatMap(k => [Math.abs(a.mn[k] - b.
 const log = { upgraded: 0, kept: 0, rejected: [], trisOld: 0, trisNew: 0 };
 
 // ---------- BodyParts3D ----------
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const DD = SRC + '/bussola/package/detail'; const cat = {}; const srcBP = {};
-for (const f of ['skeleton', 'skeleton-extra', 'muscles', 'organs', 'vessels', 'nerves', 'joints']) {
-  for (const it of JSON.parse(fs.readFileSync(`${DD}/${f}-catalog.json`))) cat[it.key] = it;
-  const doc = await io.read(`${DD}/${f}-male.glb`);
-  for (const node of doc.getRoot().listNodes().filter(n => n.getMesh())) {
-    const prim = node.getMesh().listPrimitives()[0]; const pa = prim.getAttribute('POSITION'); const m = node.getWorldMatrix(); const n = pa.getCount(); const P = new Float32Array(n * 3); const e = [];
-    for (let i = 0; i < n; i++) { pa.getElement(i, e); for (let k = 0; k < 3; k++) P[3 * i + k] = m[k] * e[0] + m[4 + k] * e[1] + m[8 + k] * e[2] + m[12 + k]; }
-    const I = prim.getIndices().getArray(); const part = prim.getAttribute('_PART');
-    if (!part) { srcBP[node.getName()] = compact(P, I); continue; }
-    const names = node.getExtras().parts; const pv = new Uint32Array(n); for (let i = 0; i < n; i++) { part.getElement(i, e); pv[i] = Math.round(e[0]); }
-    const tris = names.map(() => []); for (let t = 0; t < I.length; t += 3) tris[pv[I[t]]].push(I[t], I[t + 1], I[t + 2]);
-    names.forEach((k, j) => { if (tris[j].length) srcBP[k] = compact(P, tris[j]); });
-  }
-}
+import {bodySource} from './source-bp.mjs';
+const {srcBP,cat}=await bodySource(SRC);
 function upgrade(old, src, kind, post) {
   log.trisOld += old.idx.length / 3;
   if (!src || !KINDS.has(kind)) { log.kept++; log.trisNew += old.idx.length / 3; return old; }

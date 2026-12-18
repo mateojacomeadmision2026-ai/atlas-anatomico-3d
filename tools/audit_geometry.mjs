@@ -27,15 +27,7 @@ export function decodePack(u8gz) {
   return out;
 }
 // topología: bordes abiertos, aristas no-manifold, aristas con orientación incoherente, longitud media de arista
-function topo(pos, idx) {
-  const n = pos.length / 3; const E = new Map(); let L = 0;
-  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) {
-    const a = idx[t + k], b = idx[t + (k + 1) % 3]; const key = a < b ? a * n + b : b * n + a; const e = E.get(key) || [0, 0]; e[a < b ? 0 : 1]++; E.set(key, e);
-    L += Math.hypot(pos[3 * a] - pos[3 * b], pos[3 * a + 1] - pos[3 * b + 1], pos[3 * a + 2] - pos[3 * b + 2]);
-  }
-  let open = 0, nonman = 0, flip = 0; for (const [, [f, r]] of E) { const c = f + r; if (c === 1) open++; else if (c > 2) nonman++; else if (f === 2 || r === 2) flip++; }
-  return { tris: idx.length / 3, open, nonman, flip, edgeMm: +(L / idx.length * 1000).toFixed(2) };
-}
+import {topo} from './topology.mjs';
 const bbox = pos => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); } return { mn, mx, c: mn.map((v, k) => (v + mx[k]) / 2) }; };
 
 // ---- fuentes: BodyParts3D (A Bússola MED) y Z-Anatomy (zal) ----
@@ -53,7 +45,7 @@ for (const f of ['skeleton', 'skeleton-extra', 'muscles', 'organs', 'vessels', '
   }
 }
 const zs = fs.readFileSync('src/data/z-names.js', 'utf8'); const ZN = JSON.parse(zs.match(/ZN = (\{.*?\});\nexport/s)[1]);
-for (const h of JSON.parse(fs.readFileSync(WORK + '/z/zal.json'))) { srcTris[h.id] = h.ni / 3; if (ZN[h.id]) kindOf[h.id] = ZN[h.id][3]; }
+for (const h of JSON.parse(fs.readFileSync(process.env.Z_DUMP || WORK + '/z/zal.json'))) { if(process.env.Z_DUMP)h.id='z_'+h.id.replace(/^[^.]+\./,'').replace(/\W/g,'_'); srcTris[h.id] = h.ni / 3; if (ZN[h.id]) kindOf[h.id] = ZN[h.id][3]; }
 
 // ---- regiones por referencias del cuerpo (hombre, metros; mismas articulaciones que scene.js) ----
 const J = { wristY: 0.891, ankleY: 0.066, neckY: 1.44, chinY: 1.52, shoulderX: 0.165, crestY: 1.036, thorLow: 1.157 };
