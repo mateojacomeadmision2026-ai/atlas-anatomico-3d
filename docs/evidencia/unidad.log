@@ -1,0 +1,31 @@
+✔ copia 5.1 y campos opcionales (24.999092ms)
+✔ rechaza prog (8.74477ms)
+✔ rechaza notes (0.216675ms)
+✔ rechaza favs (0.197236ms)
+✔ rechaza fc (3.572278ms)
+✔ rechaza hist (0.230459ms)
+✔ rechaza lists (0.261072ms)
+✔ rechaza theme (0.226513ms)
+✔ rechaza ai (0.217955ms)
+✔ rechaza exams (0.442087ms)
+✔ rechaza views (0.162367ms)
+✔ rechaza gfx (0.219503ms)
+✔ rechaza games (0.237007ms)
+✔ rechaza studyTime (0.197524ms)
+✔ rechaza goal (0.132698ms)
+✔ copia incompleta, corrupta y captura inyectada no inician escritura (22.707981ms)
+✔ una actualización solo limpia generaciones del mismo ámbito (84.251163ms)
+✔ corrupción y fallo de red no devuelven HTML al pedir una pieza (17.110823ms)
+✔ un error HTTP cancela la instalación y deja la generación anterior (6.381079ms)
+✔ práctica sin lateralidades en revisión y resultado por sistema (38.718552ms)
+✔ no selecciona tras un gesto múltiple o cancelado, doble toque enfoca (11.845474ms)
+✔ los vasos conservan su tipo junto a órganos (2.239729ms)
+✔ escala solo tras presión sostenida, revierte si no ayuda (25.183522ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1850.501962
