@@ -502,3 +502,8 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
 .emb p{font-size:13px;line-height:1.45;margin:6px 0 2px}
 .lab-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lab-nav button{font-size:12.5px;padding:9px 2px}
+#gfxSeg{display:grid;grid-template-columns:1fr 1fr}
+#gfxSeg button{min-height:44px}
+#monitor{position:absolute;z-index:12;left:12px;bottom:74px;font:12px var(--f-mono);background:var(--panel);border-radius:8px;padding:8px;pointer-events:none}
+#diagnostic summary{cursor:pointer;font-weight:600;padding:12px 0}
+#readings{font:12px/1.6 var(--f-mono);white-space:pre-wrap}

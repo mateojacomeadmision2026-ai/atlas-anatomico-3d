@@ -1,3 +1,4 @@
+import {Scale} from './renderer/performance.js';
 // Motor 3D del atlas: carga de modelos, capas, selección, cortes, explosión,
 // etiquetas, lesiones y embarazo. Three.js r170.
 import * as THREE from 'three';
@@ -106,9 +107,9 @@ export function principalAxis(pos) {
 // perfiles gráficos: solo se ofrecen los que los modelos disponibles justifican (no hay «Ultra»)
 // ao: oclusión ambiental en pantalla (GTAO) que se calcula solo con la cámara quieta (mientras se gira, imagen directa)
 export const PROFILES = {
-  ligero: { label: 'Ligero', dpr: 1, env: false, fibers: false, ao: false },
-  equilibrado: { label: 'Equilibrado', dpr: 1.5, env: true, fibers: true, ao: false },
-  alto: { label: 'Alto', dpr: 2, env: true, fibers: true, ao: true },
+  ligero: { label: 'Máxima fluidez', dpr: 1.25, env: false, fibers: false, ao: false },
+  equilibrado: { label: 'Equilibrado', dpr: 1.65, env: true, fibers: true, ao: false },
+  alto: { label: 'Máxima nitidez', dpr: 2, env: true, fibers: true, ao: true },
 };
 // GTAO de Three.js que ignora lo transparente (piel translúcida, medios del ojo) y los rótulos, y respeta los planos de corte
 class AtlasGTAO extends GTAOPass {
@@ -145,7 +146,7 @@ export class Viewer {
     this.controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.addEventListener('change', () => this.dirty());
     this.controls.addEventListener('start', () => { this.controls._interacting = true; this._anim = null; }); // tocar el modelo interrumpe el centrado animado
-    this.controls.addEventListener('end', () => { this.controls._interacting = false; });
+    this.controls.addEventListener('end', () => { this.controls._interacting = false; this.dirty(); });
     const hemi = new THREE.HemisphereLight(0xfff6ee, 0x404858, 1.1); this.scene.add(hemi);
     this.key = new THREE.DirectionalLight(0xffffff, 1.6); this.key.position.set(1.2, 2.2, 2.6); this.scene.add(this.key);
     const rim = new THREE.DirectionalLight(0xcfe4ff, 0.9); rim.position.set(-2, 1.5, -2.5); this.scene.add(rim);
@@ -163,13 +164,14 @@ export class Viewer {
     this.clipPlanes = [];
     this.raycaster = new THREE.Raycaster();
     this._needs = true; this._t0 = performance.now();
-    this._resize = () => this.resize(); window.addEventListener('resize', this._resize);
-    new ResizeObserver(() => this.resize()).observe(host);
+    this._resize = () => this._applyProfile(); window.addEventListener('resize', this._resize);
+    this.observer=new ResizeObserver(()=>this._applyProfile());this.observer.observe(host);
     this._setupPointer();
     this.resize();
-    this._loop = this._loop.bind(this); requestAnimationFrame(this._loop);
+    this._loop = this._loop.bind(this); this.dirty();
   }
-  dirty() { this._needs = true; if (this.aoOn) this._aoPending = true; }
+  schedule(){if(this._loop&&this.controls&&!this._raf&&!this.disposed)this._raf=requestAnimationFrame(t=>{this._raf=0;this._loop(t)})}
+  dirty() { this.schedule();this._needs = true; if (this.aoOn) this._aoPending = true; }
   // superposiciones esquemáticas del laboratorio (planos anatómicos, líneas de regiones, rótulos)
   setHelpers(list) {
     if (!this.helperGroup) { this.helperGroup = new THREE.Group(); this.helperGroup.renderOrder = 50; this.scene.add(this.helperGroup); }
@@ -200,32 +202,36 @@ export class Viewer {
     this.dirty();
   }
   // ---------- perfil gráfico y resolución adaptativa ----------
-  setProfile(name) { this.profile = PROFILES[name] ? name : 'equilibrado'; this.dprScale = 1; this._applyProfile(); }
-  _applyProfile() {
-    const P = PROFILES[this.profile || 'equilibrado'];
-    this.maxDpr = Math.min(window.devicePixelRatio || 1, P.dpr);
-    this.renderer.setPixelRatio(this._lowRes ? Math.max(0.5, this._fullDpr() * 0.6) : this._fullDpr());
-    FIBER.value = P.fibers ? 1 : 0; MICRO.value = P.fibers ? 1 : 0;
-    this.aoOn = !!P.ao && !this.light && this.renderer.capabilities.isWebGL2 && !this.aoAutoOff; this._aoPending = this.aoOn;
-    if (this._env !== undefined) this.scene.environment = P.env ? this._env : null;
+  setProfile(name){
+    this.preference=name in PROFILES?name:'auto';
+    this.profile=this.preference==='auto'?(this.light?'ligero':'equilibrado'):name;
+    this.scale=new Scale();this.times=[];this._wasMoving=false;this._applyProfile();
+  }
+  _applyProfile(){
+    const P=PROFILES[this.profile||'equilibrado'];
+    const area=Math.max(1,this.host.clientWidth*this.host.clientHeight);
+    this.maxDpr=Math.min(window.devicePixelRatio||1,P.dpr,Math.sqrt(6000000/area));
+    this._setLowRes(false);
+    this.aoOn=!!P.ao&&!this.light&&this.renderer.capabilities.isWebGL2&&!this.aoAutoOff;
+    this._aoPending=this.aoOn;
+    if(this._env!==undefined)this.scene.environment=P.env?this._env:null;
     this.resize();
   }
-  _fullDpr() { return Math.max(0.75, this.maxDpr * (this.dprScale || 1)); }
-  // mientras se gira o anima la cámara se dibuja a ~60 % de la resolución (4–5× menos coste de sombreado por píxel)
-  // y al soltar se vuelve a dibujar a resolución completa: el movimiento es fluido y la imagen quieta, nítida
-  _setLowRes(on) {
-    if (!!this._lowRes === on || this.noLowRes) return; this._lowRes = on; if (!on) this._needs = true;
-    const pr = on ? Math.max(0.5, this._fullDpr() * 0.6) : this._fullDpr();
-    if (Math.abs(this.renderer.getPixelRatio() - pr) < 0.01) return;
-    this.renderer.setPixelRatio(pr); const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.renderer.setSize(w, h, false);
+  _fullDpr(){return this.maxDpr||1}
+  _setLowRes(on){
+    const P=PROFILES[this.profile||'equilibrado'];
+    this._lowRes=on;
+    MICRO.value=FIBER.value=P.fibers&&!on?1:0;
+    const full=this._fullDpr();
+    const target=on?Math.min(full,Math.max(1,full*(this.scale?.scale||1))):full;
+    if(Math.abs(target-this.renderer.getPixelRatio())>.001){
+      this.renderer.setPixelRatio(target);this._needs=true;
+    }
   }
-  // mide el tiempo real de cada fotograma; si es lento, baja la resolución por pasos (y la recupera cuando sobra margen)
-  _adapt(ms) {
-    const a = this._fa || (this._fa = { sum: 0, n: 0 }); a.sum += ms; a.n++;
-    if (a.n < 12) return; const avg = a.sum / a.n; a.sum = 0; a.n = 0; this.lastFrameMs = avg;
-    const sc = this.dprScale || 1;
-    if (avg > 34 && sc > 0.5) { this.dprScale = Math.max(0.5, sc - 0.15); this._applyProfile(); }
-    else if (avg < 12 && sc < 1) { this.dprScale = Math.min(1, sc + 0.1); this._applyProfile(); }
+  _adapt(dt){
+    if(document.hidden||!this.scale)return;
+    this.times.push(dt);if(this.times.length>600)this.times.shift();
+    this.scale.sample(dt);this.lastFrameMs=this.scale.median;
   }
   resize() {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
@@ -253,7 +259,7 @@ export class Viewer {
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
       this.composer.addPass(ao); this.composer.addPass(new OutputPass()); this.aoPass = ao;
       return true;
-    } catch (e) { console.warn('Oclusión ambiental no disponible', e); this._aoFailed = true; this.composer = null; return false; }
+    } catch (e) { console.warn('Oclusión ambiental no disponible', e); this._aoFailed = true;this.aoOn=false;this._aoPending=false; this.composer = null; return false; }
   }
   // ---------- carga ----------
   cancelLoad(){
@@ -552,7 +558,7 @@ export class Viewer {
     const travel = ft.distanceTo(target) + fp.distanceTo(pos); if (ms == null) ms = Math.min(900, 450 + travel * 260); this.animMs = ms; this._animGoal = pos.clone();
     const d0 = fp.clone().sub(ft), d1 = pos.clone().sub(target); const r0 = d0.length(), r1 = d1.length(); d0.normalize(); d1.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(d0, d1); const qi = new THREE.Quaternion(); const dir = V();
-    this._anim = (now) => {
+    this.dirty();this._anim = (now) => {
       const k = Math.min(1, (now - t0) / ms); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       this.controls.target.lerpVectors(ft, target, e);
       if (d0.dot(d1) > -0.999) { qi.identity().slerp(q, e); dir.copy(d0).applyQuaternion(qi); this.camera.position.copy(this.controls.target).addScaledVector(dir, r0 + (r1 - r0) * e); }
@@ -825,26 +831,30 @@ export class Viewer {
 
   // ---------- bucle ----------
   _loop(now) {
-    requestAnimationFrame(this._loop);
+    if(this.disposed||this.contextLost)return;
     if (this._anim) this._anim(now);
     this.controls.update();
     const st = this.state;
     // el pulso dura unos segundos tras cada cambio de selección/enfermedad y luego queda fijo (no redibuja en bucle)
     const sig = (st.selected || '') + '|' + (st.highlight ? [...st.highlight.keys].length : 0) + '|' + this.lesionGroup.children.length;
     if (sig !== this._pulseSig) { this._pulseSig = sig; this._pulseT = now; }
-    const pulse = (st.selected || st.highlight || this.lesionGroup.children.length) && now - this._pulseT < 3200;
+    const pulse = (st.selected || st.highlight || this.lesionGroup.children.length) && now - this._pulseT < 900 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(pulse||this._aoPending||this._anim||this._spotPending)this.schedule();
     if (!this._needs && !pulse && !this._aoPending && !this._spotPending) return;
     if (!this._needs && now - (this._last || 0) < 60) return;
     this._last = now;
     // pulso de selección / enfermedad
     const t = (now - this._t0) / 1000; const k = pulse ? 0.5 + 0.5 * Math.sin(t * 3.2) : 0.6;
-    for (const s of this.S.values()) {
+    const lights=new Set([...st.multi,...(st.selSet||[]),...(st.highlight?.keys||[])]);
+    for(const id of new Set([...lights,...(this._lit||[])])){
+      const s=this.S.get(id);if(!s)continue;
       const m = s.mesh.material;
       if (st.multi.has(s.key) && !st.selSet?.has(s.key)) m.emissive.set(this.opts.accent || '#3fb8a0').multiplyScalar(0.28);
       else if (st.selSet?.has(s.key)) m.emissive.set(this.opts.accent || '#3fb8a0').multiplyScalar(0.18 + 0.22 * k);
       else if (st.highlight && st.highlight.keys.has(s.key)) m.emissive.set(st.highlight.color).multiplyScalar(0.1 + 0.25 * k);
       else m.emissive.setRGB(0, 0, 0);
     }
+    this._lit=lights;
     for (const l of this.lesionGroup.children) { const s = this.S.get(l.userData.key); l.position.copy(s ? s.mesh.position : V()); l.visible = !!s; if (l.material.emissive) l.material.emissive.setRGB(0.25 * k, 0.02, 0.02); l.material.clippingPlanes = this.clipPlanes; }
     this.camLight.position.copy(this.camera.position);
     if (this.contextLost) return;
@@ -856,6 +866,7 @@ export class Viewer {
     this._spotPending = !!st.spot && moving;
     const userMove = this.controls._interacting || !!this._anim;
     this._setLowRes(userMove);
+    if(userMove||this._wasMoving)this.schedule();
     if (!userMove && this._labStale) this._needs = true;
     if (!moving && st.spot && this._smartSpot(camSig)) { this.applyAll(); return; }
     if (this.aoOn && !moving && this._initAO()) {
@@ -869,10 +880,15 @@ export class Viewer {
       this.renderer.render(this.scene, this.camera);
       if (this.aoOn) { this._aoPending = true; }
     }
+    if(!this.aoOn||moving)this.visibleStats={calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles};
     this.frameMs = performance.now() - tr0;
     // intervalo real entre fotogramas (incluye GPU) mientras el usuario mueve el modelo
     const dt = now - (this._prevRender || now); this._prevRender = now;
-    if ((this.controls._interacting || this._anim) && dt > 0 && dt < 500) this._adapt(dt); else this._fa = null;
+    if(userMove&&this._wasMoving&&dt>0)this._adapt(dt);
+    this._wasMoving=userMove;
+    if(this.refreshMonitor&&(!userMove||now-(this.lastMonitor||0)>350)){
+      this.lastMonitor=now;this.refreshMonitor();
+    }
     if (this._needs || this._labelTick++ % 4 === 0) this._drawLabels();
     this._needs = false;
   }

@@ -1,3 +1,4 @@
+import {panel as diagnosticPanel,bindMonitor} from './ui/diagnostics.js';
 import { Viewer, LAYER_NAMES } from './scene.js';
 // la versión de artefacto no trae <body> propio (lo añade la plataforma); si se abre suelta, se crea
 if (!document.body) document.documentElement.appendChild(document.createElement('body'));
@@ -315,7 +316,7 @@ document.body.insertAdjacentHTML('afterbegin', `
   <main id="main">
     <div id="viewport"><div class="loader" id="loader"><div><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="80 50" stroke-linecap="round"/></svg><span id="loadtxt">Preparando el modelo 3D…</span></div></div></div>
     <div id="labels"></div>
-    <div id="status" hidden></div>
+    <output id="monitor" hidden></output><div id="status" hidden></div>
     <div id="quizbanner" hidden></div>
     <section class="dock" id="left" aria-label="Panel principal"></section>
     <section class="dock" id="right" aria-label="Detalle" hidden></section>
@@ -389,7 +390,7 @@ async function loadModel(sex) {
   if (viewer.isNull) { S.sex = sex; store.set('sex', sex); $('#sexM').setAttribute('aria-pressed', sex === 'male'); $('#sexF').setAttribute('aria-pressed', sex === 'female'); $('#loader').hidden = true; viewer.showNotice($('#viewport')); afterLoad(false); return; }
   controller?.abort();controller=new AbortController();
   const signal=controller.signal,GLB=k=>readPack(k,signal);
-  viewer.cancelLoad(); status('Preparando modelo…');
+  const started=performance.now();viewer.loadTimes={};viewer.cancelLoad(); status('Preparando modelo…');
   const tok = ++loadToken; S.sex = sex; store.set('sex', sex);
   $('#sexM').setAttribute('aria-pressed', sex === 'male'); $('#sexF').setAttribute('aria-pressed', sex === 'female');
   $('#loader').hidden = false; $('#loadtxt').textContent = `Cargando modelo ${sex === 'male' ? 'masculino' : 'femenino'}…`;
@@ -397,7 +398,7 @@ async function loadModel(sex) {
   try {
     if(signal.aborted)return; await viewer.load(sex,'lite',await GLB(sex+'-lite'),signal);
     if (tok !== loadToken) return;
-    afterLoad(true);
+    afterLoad(true);viewer.loadTimes.interactivo=performance.now()-started;
     $('#loader').hidden = true;
     if (!S.light) {
       status('Cargando detalle completo…');
@@ -420,7 +421,7 @@ async function loadModel(sex) {
         afterLoad(false);
       }
     }
-    status(''); window.__atlasLoaded=true; window.dispatchEvent(new Event('atlas-loaded'));
+    viewer.loadTimes.total=performance.now()-started;status(''); window.__atlasLoaded=true; window.dispatchEvent(new Event('atlas-loaded'));
   } catch(e) {
     if(signal.aborted||tok!==loadToken)return;
     console.warn('Carga interrumpida',e);status('Carga incompleta'); $('#loader').hidden=false;
@@ -1366,8 +1367,9 @@ function aboutHTML() {
     <div class="sec"><h4>Ajustes</h4>
       <label class="row" style="justify-content:space-between;padding:6px 0"><span>Detalle completo: cada hueso, diente, músculo, vaso y parte de órgano (≈${DCOUNT} piezas)</span><input type="checkbox" id="detailTg" ${store.get('detail', true) ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"></label>
       <label class="row" style="justify-content:space-between;padding:6px 0"><span>Modo ligero (móviles antiguos: modelo simplificado, sin detalle, menor resolución)</span><input type="checkbox" id="lightTg" ${S.light ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)"></label>
-      <div class="field"><span class="eyebrow">Calidad gráfica</span><div class="seg" role="radiogroup" aria-label="Calidad gráfica" id="gfxSeg">${Object.entries({ ligero: 'Ligero', equilibrado: 'Equilibrado', alto: 'Alto' }).map(([k, l]) => `<button role="radio" data-g="${k}" aria-pressed="${(viewer.profile || '') === k}">${l}</button>`).join('')}</div>
-        <small class="muted">Ligero: resolución 1×, sin reflejos ni fibras y modelo con el nivel de detalle anterior (recomendado en móviles y tabletas). Equilibrado: hasta 1,5×, reflejo ambiental, materiales físicos y fibras. Alto: hasta 2× y oclusión ambiental (solo equipos con buena GPU). Al girar se dibuja a menor resolución y al soltar se recupera la nitidez. Recomendado para este equipo: <b>${esc(viewer.autoProfile || 'equilibrado')}</b>. Si el movimiento se vuelve lento, la resolución baja sola y se recupera al haber margen${viewer.lastFrameMs ? ` (último promedio medido: ${viewer.lastFrameMs.toFixed(0)} ms por fotograma)` : ''}. No se ofrece «Ultra»: los modelos disponibles no tienen más detalle que justifique ese coste.</small></div>
+      <div class="field"><span class="eyebrow">Calidad gráfica</span><div class="seg" role="radiogroup" aria-label="Calidad gráfica" id="gfxSeg">${Object.entries({auto:'Automático',ligero:'Máxima fluidez',equilibrado:'Equilibrado',alto:'Máxima nitidez'}).map(([k, l]) => `<button role="radio" data-g="${k}" aria-pressed="${(viewer.preference || '') === k}">${l}</button>`).join('')}</div>
+        <small class="muted">Automático parte de Equilibrado y evalúa el giro. Fluidez prioriza el movimiento hasta 1,25×. Equilibrado usa fibras y reflejos hasta 1,65×. Nitidez llega a 2× con oclusión en reposo y mayor uso de memoria. El dispositivo limita la resolución.</small></div>
+      ${viewer.isNull?'':diagnosticPanel}
       <div class="field"><span class="eyebrow">Tutor de IA (opcional)</span>
         <select id="aiProv">${Object.entries(AI_PROVIDERS).map(([k, l]) => `<option value="${k}" ${aiCfg().provider === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <div class="row" id="aiExtra" ${['ollama', 'openai'].includes(aiCfg().provider) ? '' : 'hidden'}><input id="aiUrl" placeholder="URL (p. ej. http://localhost:11434)" value="${esc(aiCfg().url || '')}"><input id="aiModel" placeholder="Modelo (p. ej. llama3.1)" value="${esc(aiCfg().model || '')}"></div>
@@ -1385,9 +1387,10 @@ function aboutHTML() {
     <div class="sec"><h4>Contenido médico</h4><p>Redactado a partir de la Terminología Anatómica y de fuentes clínicas citadas en cada enfermedad (OMS, GLOBOCAN/IARC, GBD/Lancet, guías ESC, ADA, GOLD, GINA, KDIGO, AHA/ASA, Manual MSD y otras). Cifras epidemiológicas aproximadas, revisadas en noviembre de 2026.</p></div></div>`;
 }
 function bindAbout(R) {
+  bindMonitor(R,viewer);
   $('#themeBtn2', R).onclick = () => $('#themeBtn').click();
   $('#detailTg', R).onchange = e => { store.set('detail', e.target.checked); loadModel(S.sex); toast(e.target.checked ? 'Cargando el detalle completo…' : 'Modelo simplificado por sistemas'); };
-  $$('#gfxSeg button', R).forEach(b => b.onclick = () => { store.set('gfx', b.dataset.g); const wasLod = viewer.profile === 'ligero'; viewer.setProfile?.(b.dataset.g); if (viewer.detailLoaded && wasLod !== (b.dataset.g === 'ligero')) loadModel(S.sex); $$('#gfxSeg button', R).forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Calidad gráfica: ' + b.textContent); });
+  $$('#gfxSeg button', R).forEach(b => b.onclick = () => { store.set('gfx', b.dataset.g); viewer.setProfile?.(b.dataset.g); $$('#gfxSeg button', R).forEach(x => x.setAttribute('aria-pressed', x === b)); toast('Calidad gráfica: ' + b.textContent); });
   $('#aiProv', R).onchange = e => { const c = { ...aiCfg(), provider: e.target.value }; store.set('ai', c); $('#aiExtra', R).hidden = !['ollama', 'openai'].includes(c.provider); };
   $('#aiUrl', R).onchange = e => store.set('ai', { ...aiCfg(), url: e.target.value.trim() });
   $('#aiModel', R).onchange = e => store.set('ai', { ...aiCfg(), model: e.target.value.trim() });
@@ -1573,14 +1576,8 @@ try {
   const rn = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
   const soft = /swiftshader|llvmpipe|software|basic render/i.test(rn);
   if (soft || S.light) document.documentElement.classList.add('noblur');
-  // móviles y tabletas (pantalla táctil como puntero principal), poca memoria o pocos núcleos → Ligero; ordenadores → Equilibrado.
-  // «Alto» (2× y oclusión ambiental) solo si el usuario lo elige: en GPU integradas provocaba tirones.
-  const coarse = window.matchMedia('(pointer: coarse)').matches || /iPad|iPhone|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-  const auto = soft || coarse || isMobile() || weak ? 'ligero' : 'equilibrado';
-  viewer.setProfile?.(store.get('gfx', null) || auto); viewer.autoProfile = auto;
-  if (soft) viewer.scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = 1.6; });
-} catch (e) { }
+  viewer.software=soft;viewer.setProfile?.(store.get('gfx','auto'));
+} catch(e){if(!viewer.isNull)console.warn(e)}
 const PEELS = [0, 1, 2, 2.85];
 function syncLayerbar() {
   const p = viewer.state.peel; let best = 0; PEELS.forEach((v, i) => { if (Math.abs(v - p) < Math.abs(PEELS[best] - p)) best = i; });
