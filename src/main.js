@@ -280,7 +280,7 @@ const I = {
   full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   focusm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  logo: '<svg viewBox="0 0 32 32" fill="none"><rect x="1" y="1" width="30" height="30" rx="9" fill="var(--accent)"/><path d="M16 6c-2.6 0-4 1.8-4 4s1.4 3.6 4 3.6 4-1.4 4-3.6-1.4-4-4-4Zm-6.5 9.5c1.6 1.3 4 2 6.5 2s4.9-.7 6.5-2M16 17.5V26M12 26h8" stroke="var(--accent-ink)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  logo:'<svg viewBox="0 0 40 40" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><circle cx="20" cy="20" r="18" opacity=".65"/><circle cx="20" cy="10" r="3" fill="currentColor" stroke="none"/><path d="M7 14Q20 20 33 14M11 30L20 22L29 30M20 17V22" stroke="currentColor" stroke-width="2.7"/><path d="M7 22L17 17M33 22L23 17M16 34L20 22L24 34"/></svg>',
 };
 
 // ---------------------------------------------------------------- estado
@@ -305,10 +305,10 @@ function mastery(base) {
 document.body.insertAdjacentHTML('afterbegin', `
 <div id="app">
   <header id="topbar">
-    <div class="brand">${I.logo}<div><b>Atlas Anatómico 3D</b><small>Anatomía quirúrgica · hombre y mujer</small></div></div>
+    <div class="brand">${I.logo}<div><b>CORPUS <em>3D</em></b><small>ATLAS ANATÓMICO · 6.0</small></div></div>
     <div class="seg" role="group" aria-label="Modelo"><button id="sexM" aria-pressed="false">Hombre</button><button id="sexF" aria-pressed="false">Mujer</button></div>
     <nav class="navtabs" aria-label="Secciones"><button data-mode="explore">Explorar</button><button data-mode="disease">Enfermedades</button><button data-mode="study">Estudiar</button><button data-mode="labs">Laboratorio</button><button data-mode="games">Juegos</button></nav>
-    <div class="search">${I.search}<input id="q" type="search" placeholder="Buscar estructura o enfermedad" autocomplete="off" aria-label="Buscar"><kbd>⌘K</kbd><div class="ac" id="ac" hidden></div></div>
+    <div class="search">${I.search}<input id="q" type="search" placeholder="Buscar en el atlas" autocomplete="off" aria-label="Buscar"><kbd>⌘K</kbd><div class="ac" id="ac" hidden></div></div>
     <button class="offbtn" id="offBtn" title="Guardar el atlas para usarlo sin internet">${I.offline}<span>Sin conexión</span></button>
     <button class="iconbtn" id="themeBtn" title="Tema claro / oscuro" aria-label="Cambiar tema">${I.moon}</button>
     <button class="iconbtn" id="aboutBtn" title="Créditos y ajustes" aria-label="Créditos y ajustes">${I.info}</button>
@@ -320,6 +320,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <div id="quizbanner" hidden></div>
     <section class="dock" id="left" aria-label="Panel principal"></section>
     <section class="dock" id="right" aria-label="Detalle" hidden></section>
+    <button id="orientation" title="Cambiar orientación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span>Anterior</span>⌄</button>
     <div id="layerbar" role="group" aria-label="Capa visible">
       <button data-peel="0"><i style="background:#e2b18d"></i><span>Piel</span></button>
       <button data-peel="1"><i style="background:#c0574e"></i><span>Músculos</span></button>
@@ -330,7 +331,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <div id="multibar" hidden></div>
     <button id="exitfocus" hidden aria-label="Salir del modo concentración">Salir del modo concentración</button>
     <div id="hint" hidden>Toca cualquier parte del cuerpo para ver su ficha</div>
-    <div id="tools" role="toolbar" aria-label="Herramientas 3D">
+    <div id="zoomRail"></div><div id="tools" role="toolbar" aria-label="Herramientas 3D">
       <button class="iconbtn" data-t="catalog" title="Regiones del cuerpo (R)" aria-label="Regiones del cuerpo">${I.grid}</button>
       <button class="iconbtn" data-t="panel" title="Capas y estructuras" aria-label="Capas y estructuras">${I.list}</button>
       <span class="sep"></span>
@@ -348,6 +349,7 @@ document.body.insertAdjacentHTML('afterbegin', `
       <span class="sep"></span>
       <button class="iconbtn" data-t="focusmode" title="Modo concentración (F)" aria-label="Modo concentración">${I.focusm}</button>
       <button class="iconbtn" data-t="fullscreen" title="Pantalla completa" aria-label="Pantalla completa">${I.full}</button>
+      <button class="iconbtn" data-t="erase" title="Ocultar al tocar" aria-pressed="false">${I.eyeoff}</button>
       <button class="iconbtn" data-t="reset" title="Restablecer escena">${I.home}</button>
     </div>
     <div class="pop" id="pop" hidden></div>
@@ -464,6 +466,7 @@ const apply = (fn) => { pushHist(); fn(); refreshLabels(); };
 // ---------------------------------------------------------------- selección
 function onPick(hit, e) {
   if (games.onPick(hit)) return;
+  if(S.erase&&hit&&!S.quiz){apply(()=>viewer.setHidden(hit.key,true));return}
   if (hit && (S.multiMode || e?.ctrlKey || e?.metaKey || e?.shiftKey)) { toggleMulti(hit.key); return; }
   if (S.quiz?.cur?.type === 'point' && !S.quiz.cur.done) { answerPoint(hit?.key); return; }
   if (!hit) { if (S.selected && !isMobile()) { /* conservar */ } return; }
@@ -521,7 +524,7 @@ function updateNav() {
 function setMode(m) {
   if (S.mode === m && isMobile() && S.leftOpen) { closeLeft(); return; }
   leaveMode(m); S.mode = m; S.leftOpen = true;
-  renderLeft();
+  closeRight();renderLeft();
 }
 function leaveMode(m) {
   if (m !== 'games') games.stop();
@@ -574,6 +577,7 @@ function paintAc() {
 // ---------------------------------------------------------------- herramientas
 $$('#tools .iconbtn').forEach(b => b.onclick = () => {
   const t = b.dataset.t;
+  if(t==='erase'){S.erase=!S.erase;b.setAttribute('aria-pressed',S.erase);toast(S.erase?'Toca una pieza para ocultarla':'Selección activa');return}
   if (t === 'catalog') { openCatalog(); return; }
   if (t === 'undo') { undo(); return; } if (t === 'redo') { redo(); return; }
   if (t === 'multi') { S.multiMode = !S.multiMode; b.setAttribute('aria-pressed', S.multiMode); toast(S.multiMode ? 'Selección múltiple: toca varias estructuras' : 'Selección simple'); renderMulti(); return; }
@@ -593,6 +597,9 @@ $$('#tools .iconbtn').forEach(b => b.onclick = () => {
   else if (t === 'reset') { }
   else togglePop(t);
 });
+$('#orientation').onclick=()=>togglePop('views');
+for(const b of $$('#tools [title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
+for(const tool of ['zin','zout','fullscreen'])$('#zoomRail').append($('[data-t='+tool+']'));
 function closePop() { S.pop = null; $('#pop').hidden = true; }
 function togglePop(t) {
   if (S.pop === t) return closePop(); S.pop = t; const p = $('#pop'); p.hidden = false; const st = viewer.state;
@@ -638,9 +645,11 @@ function updateInsets() {
   const bottom=panel&&isMobile()?panel.offsetHeight:0;
   $('#main').style.setProperty('--sheet',bottom+'px');
   $('#main').classList.toggle('sheetOpen',bottom>0);
-  if (isMobile()) return viewer.setInsets(0, 0);
+  if (isMobile()) {$('#main').style.setProperty('--inL','0px');$('#main').style.setProperty('--inR','0px');return viewer.setInsets(0, 0);}
   const vp = $('#viewport').getBoundingClientRect(); const l = $('#left'), r = $('#right');
   const li = l.hidden ? 0 : l.getBoundingClientRect().right - vp.left; const ri = r.hidden ? 0 : vp.right - r.getBoundingClientRect().left;
+  $('#main').style.setProperty('--inL',Math.max(0,li)+'px');
+  $('#main').style.setProperty('--inR',Math.max(0,ri)+'px');
   viewer.setInsets(Math.max(0, li), Math.max(0, ri));
 }
 new MutationObserver(() => updateInsets()).observe(document.getElementById('left'), { attributes: true, attributeFilter: ['hidden'] });
@@ -1629,10 +1638,10 @@ if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) { const 
 function welcome() {
   if (store.get('welcomed', false) || document.getElementById('welcome')) return;
   const w = document.createElement('div'); w.id = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Bienvenida');
-  w.innerHTML = `<div class="wcard">${I.logo}<h2>Atlas Anatómico</h2><p class="sub">Más de 3.000 estructuras del cuerpo humano, en 3D.</p>
+  w.innerHTML = `<div class="wcard">${I.logo}<h2>CORPUS 3D</h2><p class="sub">Más de 3.000 estructuras del cuerpo humano, en 3D.</p>
     <ul><li><div class="wi">${I.views}</div><div><b>Gira y acerca</b><span>Arrastra para girar. Pellizca o usa la rueda para acercar.</span></div></li>
-    <li><div class="wi">${I.tag}</div><div><b>Toca para aprender</b><span>Cada estructura tiene su ficha: origen, inserción, inervación y clínica.</span></div></li>
-    <li><div class="wi">${I.layers}</div><div><b>Elige la capa</b><span>Piel, músculos, huesos u órganos con un solo toque, arriba.</span></div></li></ul>
+    <li><div class="wi">${I.tag}</div><div><b>Toca para aprender</b><span>Toca dos veces para enfocar o mantén pulsado para abrir la ficha.</span></div></li>
+    <li><div class="wi">${I.layers}</div><div><b>Elige la capa</b><span>Piel, músculos, huesos u órganos con un solo toque.</span></div></li></ul>
     <button class="btn pri" id="wgo">Comenzar</button></div>`;
   document.body.appendChild(w);
   const close = () => { store.set('welcomed', true); w.style.transition = 'opacity .25s'; w.style.opacity = 0; setTimeout(() => { w.hidden = true; }, 250); };

@@ -7,3 +7,4 @@
 5. Se contrastaron 3368 fuentes y se recuperaron 119 mallas. Auditoría de lateralidad 2700 piezas, 0 inversiones detectadas. Atribuciones y herramientas en assets y tools. Siguiente etapa, tejidos e iluminación.
 6. Clasificación y paleta tisular, luz de estudio y detalle de fibras. Prueba de tejidos aprobada. Próxima etapa, entrada de puntero y encuadre.
 7–8. Gestos, cámara orbital, selección de grupos, oclusión y modos de etiquetas. Prueba de arbitraje aprobada. Cuaderno verificado tras recarga, 12/12. Próximo paso, distribución adaptable.
+9. Identidad CORPUS, controles separados del lienzo, barra de zoom, hojas y modo de concentración. En revisión visual con nueve tamaños. Siguiente paso, regiones y aprendizaje.
