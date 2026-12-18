@@ -32,7 +32,7 @@ export function diagnostics(v){
  return {version:'6.0.0-dev.1',perfil:v.preference,activo:v.profile,
   carga:document.querySelector('#status').textContent||(v.detailLoaded?'Detalle completo':v.quality||'Inicial'),
   webgl:v.contextLost?'Perdido':gl.getParameter(gl.VERSION),
-  fps:recent&&f.length?+(1000/f.at(-1)).toFixed(1):null,movimiento:distribution(f),
+  fps:recent&&f.length?+(1000/f[f.length-1]).toFixed(1):null,movimiento:distribution(f),
   triangulos:v.visibleStats?.triangles, llamadas:v.visibleStats?.calls,
   geometrias:r.info.memory.geometries,texturas:r.info.memory.textures,
   interno:[cv.width,cv.height],css:[cv.clientWidth,cv.clientHeight],dpr:+(cv.width/(cv.clientWidth||1)).toFixed(3),
@@ -45,11 +45,11 @@ export async function benchmark(v,progress,signal){
  const check=()=>{if(signal.aborted||v.contextLost||v.sex!==sex)throw Error('Prueba interrumpida')};
  async function measure(title,setup,duration=0){
   check();progress(title);const times=[];let start=await frame(),prev=start;
-  setup();
+  setup();let angle=0;
   do{
-   check();if(duration){const d=v.camera.position.sub(v.controls.target);d.applyAxisAngle({x:0,y:1,z:0},.025);d.add(v.controls.target);v.dirty()}
+   check();if(duration){const d=v.camera.position.sub(v.controls.target);const nextAngle=Math.min(1,(performance.now()-start)/duration)*2*Math.PI;d.applyAxisAngle({x:0,y:1,z:0},nextAngle-angle);angle=nextAngle;d.add(v.controls.target);v.dirty()}
    const next=await frame();times.push(next-prev);prev=next;
-  }while(prev-start<duration||v._anim||times.length<2);
+  }while(duration&&angle<2*Math.PI||v._anim||times.length<2);
   results[title]={ms:prev-start,intervalos:distribution(times),...v.visibleStats};
  }
  try{

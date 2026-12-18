@@ -317,7 +317,7 @@ document.body.insertAdjacentHTML('afterbegin', `
   <main id="main">
     <div id="viewport"><div class="loader" id="loader"><div><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="80 50" stroke-linecap="round"/></svg><span id="loadtxt">Preparando el modelo 3D…</span></div></div></div>
     <div id="labels"></div>
-    <output id="monitor" hidden></output><div id="status" hidden></div>
+    <div id="glStatus" role="alert" hidden>WebGL interrumpido. Esperando a que el navegador recupere el modelo…</div><output id="monitor" hidden></output><div id="status" hidden></div>
     <div id="quizbanner" hidden></div>
     <section class="dock" id="left" aria-label="Panel principal"></section>
     <section class="dock" id="right" aria-label="Detalle" hidden></section>
@@ -372,6 +372,10 @@ if (isMobile()) S.leftOpen = false;
 const viewerOpts = {
   meta: k => { const s = STRUCT[k]; return s && { sys: s.sys, layer: s.layer, col: s.col, op: s.op, name: shortName(s), group: s.group, zo: s.zo, kind: s.kind, en: s.en }; },
   orientation:route=>{const text=$('#orientation span');if(text)text.textContent=route},
+  onContext:state=>{
+    const el=$('#glStatus');el.hidden=state!=='lost';
+    if(el.hidden)toast('Se ha recuperado el modelo 3D');
+  },
   onDouble:hit=>{if(!S.quiz&&S.mode!=='games'&&!S.erase)viewer.focus(hit.key,{tight:true,keepDir:true})},
   onContextPick:(hit,e)=>{if(!S.quiz&&S.mode!=='games'){S.rightTab='ficha';select(hit.key,{from:'3d'});}},
   onPick: (hit, e) => onPick(hit, e), accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#17705f',
@@ -646,7 +650,7 @@ function resetAll() {
   for (const sy of SYSTEMS) viewer.state.sysOn[sy.id] = !['art', 'emb'].includes(sy.id); viewer.state.sysOpacity = {};
   viewer.state.pregnancy.on = false; S.disease = null; viewer.applyAll(); viewer.view('anterior');
   $$('#tools [data-t]').forEach(b => b.dataset.t !== 'labels' && b.setAttribute('aria-pressed', false)); closePop();
-  deselect(); refreshLabels(); renderLeft();
+  deselect(); renderRegionChip(); refreshLabels(); renderLeft();
 }
 
 // ---------------------------------------------------------------- panel izquierdo
@@ -1463,7 +1467,7 @@ function bindAbout(R) {
   $('#aiUrl', R).onchange = e => store.set('ai', { ...aiCfg(), url: e.target.value.trim() });
   $('#aiModel', R).onchange = e => store.set('ai', { ...aiCfg(), model: e.target.value.trim() });
   $('#dlOffline', R).onclick = () => downloadOffline();
-  $('#lightTg', R).onchange = e => { S.light = e.target.checked; store.set('light', S.light); viewer.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.light ? 1 : 2)); viewer.resize(); loadModel(S.sex); };
+  $('#lightTg', R).onchange = e => { S.light = e.target.checked; store.set('light', S.light); viewer.light=S.light;viewer.setProfile?.(store.get('gfx','auto'));loadModel(S.sex); };
   $('#resetProg', R).onclick = () => { const c = $('#resetConf', R); c.innerHTML = ' <button class="btn" id="resetYes" style="border-color:var(--bad);color:var(--bad)">Confirmar borrado</button>'; $('#resetYes', R).onclick = () => { for (const k in prog) delete prog[k]; for (const k in fc) delete fc[k]; saveProg(); c.textContent = ' Progreso borrado.'; }; };
 }
 
@@ -1486,12 +1490,13 @@ function offlineHTML() {
   const glbs = [...document.querySelectorAll('script[id^="glb-"]')].map(x => `<script type="text/plain" id="${esc(x.id)}">${x.textContent.trim()}</` + 'script>').join('\n');
   const js = [...document.querySelectorAll('script:not([type]),script[type="text/javascript"]')].map(x => x.textContent).find(t => t.includes('atlas3d.')) || '';
   if (!css || !js || glbs.length < 1e6) return null;
-  const credit = '<!-- Atlas Anatómico 3D. Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); open-anatomy-3d (CC BY 4.0); Z-Anatomy (CC BY-SA 4.0). Three.js, meshoptimizer, fflate: MIT. -->';
+  const notices=[...document.head.childNodes,...document.body.childNodes].filter(n=>n.nodeType===8&&/svitylo|BodyParts3D|open-anatomy/i.test(n.data));
+  const credit = notices.map(n=>'<!--'+n.data+'-->').join('\n')||'<!-- Atlas Anatómico 3D. Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); open-anatomy-3d (CC BY 4.0); Z-Anatomy (CC BY-SA 4.0). Three.js, meshoptimizer, fflate: MIT. -->';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas Anatómico 3D</title><style>${css}</style></head><body>${credit}\n${glbs}\n<script>${js.replace(/<\/script/gi, '<\\/script')}</` + 'script></body></html>';
 }
 async function downloadOffline() {
   let html = offlineHTML();
-  if (!html && PACKS_URL) { try { toast('Descargando el atlas completo…'); const r = await fetch('atlas-anatomico-3d-standalone.html'); if (r.ok) html = await r.blob(); } catch (e) { } }
+  if (!html && PACKS_URL) { try { toast('Descargando el atlas completo…'); const r = await fetch('atlas-anatomico-3d-standalone.html'); if (r.ok) html = await r.blob(); } catch (e) { console.warn("Descarga sin conexión",e); } }
   if (!html) return toast('No se pudo preparar el archivo en esta página');
   toast('Preparando el atlas completo para uso sin conexión…');
   download('atlas-anatomico-3d.html', html, 'text/html').then(r => toast(r === 'declined' ? 'Descarga cancelada' : 'Atlas guardado: ábrelo con doble clic, sin conexión'));

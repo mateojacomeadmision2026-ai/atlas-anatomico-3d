@@ -52,18 +52,77 @@ if(i===15)v.setClip('sagital',.5,false);v.dirty();
 const names='anterior posterior torax cara craneo lateral columna mano pie corazon encefalo nervioso digestivo femenino diseccion etiquetas ficha examen claro oscuro completa movimiento reposo'.split(' ');
 const snap=i=>shot(String(i).padStart(2,'0')+'-'+names[i-1]);
 const click=sel=>p.evaluate(s=>document.querySelector(s).click(),sel);
-if(mode!=='sizes'){
-for(let i=1;i<=13;i++){await scene(i);await snap(i)}
-await click('#sexF');await p.waitForFunction(()=>atlas.viewer.sex==='female');await ready();await scene(14);await snap(14);
-await click('#sexM');await p.waitForFunction(()=>atlas.viewer.sex==='male');await ready();
+if(mode==='extended'){
+ const warm=await load();await wait();
+ const measure=async(name,fn,count=1)=>{
+  const ms=[];
+  for(let n=0;n<count;n++){const start=Date.now();await fn(n);await wait();ms.push(Date.now()-start)}
+  const sorted=ms.slice().sort((a,b)=>a-b);const p=q=>sorted[Math.ceil(q*sorted.length)-1];
+  report[name]={ms,p50:p(.5),p95:p(.95),p99:p(.99)};console.log(name,report[name]);
+  fs.writeFileSync(out+'/extended.json',JSON.stringify(report,null,2));
+ };
+ const report={cold,warm,errors};
+ await measure('C',async()=>{
+  report.orbit=await p.evaluate(async()=>{
+   const v=atlas.viewer,frame=()=>new Promise(r=>requestAnimationFrame(r));
+   v.controls._interacting=true;
+   const start=await frame(),initial=v.camera.position.clone().sub(v.controls.target),ms=[];
+   let prev=start,progress=0;
+   do{
+    progress=Math.min(1,(performance.now()-start)/20000);
+    v.camera.position.copy(initial).applyAxisAngle({x:0,y:1,z:0},progress*2*Math.PI).add(v.controls.target);
+    v.dirty();const t=await frame();ms.push(t-prev);prev=t;
+   }while(progress<1);
+   v.controls._interacting=false;v.dirty();await frame();
+   return {ms,fps:ms.length*1000/(prev-start)};
+  });
+ });
+ const repeat=Number(process.env.REPEATS||1);
+ const act=fn=>p.evaluate(fn);
+ await measure('D',()=>act(()=>atlas.viewer.focus('skull')),repeat);
+ await measure('E',()=>act(()=>{const v=atlas.viewer;v.focusKeys([...v.S.values()].filter(s=>s.vis&&s.center.x<-.21&&s.center.y<.89&&s.center.y>.65).map(s=>s.key))}),repeat);
+ await measure('F',()=>act(()=>{const v=atlas.viewer;const k=v.members('heart');v.isolate(k);v.focusKeys(k)}),repeat);
+ await measure('G',()=>act(()=>{const v=atlas.viewer;v.isolate(null);v.view('anterior');v.setSystemOpacity('mus',.4);v.setSystemOpacity('esq',.6)}),repeat);
+ await measure('H',async()=>{await act(()=>atlas.viewer.setLabels(false));await wait();await act(()=>atlas.viewer.setLabels(true))},repeat);
+ await measure('I',async()=>{await click('#sexF');await p.waitForFunction(()=>atlas.viewer.sex==='female'&&atlas.viewer.S.size===3537);await ready()});
+ await measure('J',async()=>{await act(()=>{const v=atlas.viewer;window.prev=v.captureState();v.setClip('sagital',.5,false);v.setPeel(2)});await wait();await act(()=>atlas.viewer.restoreState(window.prev))},repeat);
+ await measure('K',async()=>{await p.setViewportSize({width:820,height:1180});await wait();await p.setViewportSize({width:1180,height:820})});
+ await measure('L',async()=>{
+  const start=Date.now();let steps=0;
+  do{
+   await p.evaluate(i=>{const v=atlas.viewer;v.setPeel([1,2,2.85][i%3]);v.view(i%2?'anterior':'posterior')},steps++);
+   await wait();
+  }while(Date.now()-start<60000);
+  report.steps=steps;
+ });
+ if(errors.length)process.exitCode=1;
+ return;
+}
+if(mode==='switch'){
+ for(let i of [15,16]){await scene(i);await snap(i)}
+ await p.addInitScript(()=>localStorage.setItem('atlas3d.sex',JSON.stringify('female')));await load();await p.waitForFunction(()=>atlas.viewer.sex==='female'&&atlas.viewer.S.size===3537);await scene(14);await snap(14);return;
+}
+if(mode==='full'){
+ await p.locator('[data-t=fullscreen]').click();await p.waitForFunction(()=>!!document.fullscreenElement);await snap(21);return;
+}
+if(mode==='refresh'){
+ await scene(16);await snap(16);await p.evaluate(()=>atlas.select('heart'));await snap(17);
+ await load();
+}
+if(!['sizes','refresh'].includes(mode)){
+for(let i=mode==='repair'?14:1;i<=13;i++){await scene(i);await snap(i)}
+await click('#sexF');await p.waitForFunction(()=>atlas.viewer.sex==='female'&&atlas.viewer.S.size>3000);await ready();await scene(14);await snap(14);
+await click('#sexM');await p.waitForFunction(()=>atlas.viewer.sex==='male'&&atlas.viewer.S.size>3000);await ready();
 for(let i of [15,16]){await scene(i);await snap(i)}
 await p.evaluate(()=>atlas.select('heart'));await snap(17);
 await click('[data-t=reset]');await click('[data-mode=study]');await click('[data-st=quiz]');await p.evaluate(()=>document.querySelector('#qnolab').checked=true);await click('#qgo');await snap(18);await load();await click('#themeBtn');await snap(19);await click('#themeBtn');await snap(20);
-await p.locator('[data-t=fullscreen]').evaluate(el=>el.click());await snap(21);await p.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen()});
+await p.locator('[data-t=fullscreen]').click();await p.waitForFunction(()=>!!document.fullscreenElement);await snap(21);await p.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen()});
 await p.evaluate(()=>{const v=atlas.viewer;v.controls._interacting=true;v.camera.position.x=1;v.dirty()});await snap(22);await p.evaluate(()=>{const v=atlas.viewer;v.controls._interacting=false;v.dirty()});await snap(23)
 }
-for(let [width,height] of [[1180,820],[820,1180],[1024,768],[768,1024],[393,852],[390,844],[1366,768],[1440,900],[1920,1080]]){
-await p.setViewportSize({width,height});await scene(16);await shot('vp-'+width);console.log(await p.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,labels:document.querySelectorAll('.lab').length})))}
+if(mode==='repair')return;for(let [width,height] of [[1180,820],[820,1180],[1024,768],[768,1024],[393,852],[390,844],[1366,768],[1440,900],[1920,1080]]){
+await p.setViewportSize({width,height});await scene(16);await shot('vp-'+width);console.log(await p.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth,labels:document.querySelectorAll('.lab').length,
+ clashes:[...document.querySelectorAll('.lab')].filter(l=>{const a=l.getBoundingClientRect();return [...document.querySelectorAll('.lab,#zoomRail,#orientation,#layerbar,#tools')].some(o=>{const b=o.getBoundingClientRect();return o!==l&&a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom})}).length,
+ toolbar:document.querySelector('#tools').scrollWidth-document.querySelector('#tools').clientWidth})))}
 console.log(errors);if(errors.length)process.exitCode=1
 }finally{await b.close()}
 })()

@@ -12,6 +12,8 @@ export function drawLabels(v){
  if(width<65||h<150){ov.replaceChildren();return}
  const nodes=[],buttons=document.createDocumentFragment();
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width',w);svg.setAttribute('height',h);
+ const viewport=v.host.getBoundingClientRect();
+ const blocks=[...document.querySelectorAll('#zoomRail,#orientation,#layerbar,#regionchip,#multibar,#quizbanner,#monitor')].map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height);
  const candidates=mode==='selected'?[st.selected]:(v.labelKeys||[]);
  const occluders=(v.pickables||[]).filter(m=>v.S.get(m.userData.key)?.op>=.5);
  let tests=0;
@@ -34,9 +36,14 @@ export function drawLabels(v){
   if(!hit&&s.op<.5&&k!==st.selected)continue;
   const room=(left?x-l:w-r-x)-side-14,limit=Math.min(room,width);
   if(limit<60)continue;
-  const ly=[0,-48,48,-96,96].map(d=>d+y).find(t=>t>=25&&t<h-22&&!nodes.some(n=>n.left===left&&Math.abs(t-n.ly)<46));
-  if(ly===undefined)continue;
   const lx=left?Math.max(l+side+limit,x-88):Math.min(w-r-side-limit,x+88);
+  const x0=viewport.left+lx-(left?limit:0),x1=x0+limit;
+  const ly=[0,-48,48,-96,96].map(d=>d+y).find(t=>{
+    if(t<25||t>=h-24||nodes.some(n=>n.left===left&&Math.abs(t-n.ly)<46))return false;
+    const sy=viewport.top+t;
+    return !blocks.some(b=>b.right>x0-4&&b.left<x1+4&&b.bottom>sy-24&&b.top<sy+24);
+  });
+  if(ly===undefined)continue;
   const cls=k===st.selected?' sel':'';
   const btn=document.createElement('button');
   btn.className='lab '+(left?'l':'r')+cls;btn.dataset.k=k;btn.title=v.meta(k)?.name||k;

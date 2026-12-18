@@ -31,5 +31,6 @@ run exploracion-escritorio node test/explore.cjs
 run exploracion-movil node test/explore.cjs mobile
 run oclusion-ambiental node test/ao.cjs
 run modelo-femenino node test/female-visual.cjs
+run controles-v6 node test/v6.cjs "$OUT"
 echo "Resumen · $((total-failed))/$total superadas · $failed fallidas"
 exit "$((failed>0))"

@@ -8,9 +8,25 @@ export const BACKUP_KEYS=Object.keys(rules);
 function db() {
   return new Promise((res, rej) => { const r = indexedDB.open('atlas3d', 1); r.onupgradeneeded = () => r.result.createObjectStore('shots', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
-export async function shotsAll(strict=false) { try { const d = await db(); return await new Promise((res, rej) => { const q = d.transaction('shots').objectStore('shots').getAll(); q.onsuccess = () => res(q.result.filter(x => !String(x.id).startsWith('__')).sort((a, b) => b.at - a.at)); q.onerror = () => rej(q.error); }); } catch(e) { if(strict)throw e; console.warn("Capturas no disponibles",e);return []; } }
-export async function shotPut(s) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('shots', 'readwrite'); t.objectStore('shots').put(s); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-export async function shotDel(id) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('shots', 'readwrite'); t.objectStore('shots').delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function accessShots(mode,action){
+ const d=await db();
+ try{
+  return await new Promise((resolve,reject)=>{
+   const tx=d.transaction('shots',mode);
+   tx.onabort=()=>reject(tx.error||Error('Transacción interrumpida'));
+   const req=action(tx.objectStore('shots'));
+   tx.oncomplete=()=>resolve(req.result);
+  });
+ }finally{d.close()}
+}
+export async function shotsAll(strict=false){
+ try{
+  const items=await accessShots('readonly',store=>store.getAll());
+  return items.filter(x=>!String(x.id).startsWith('__')).sort((a,b)=>b.at-a.at);
+ }catch(e){if(strict)throw e;console.warn('Capturas no disponibles',e);return []}
+}
+export const shotPut=s=>accessShots('readwrite',store=>store.put(s));
+export const shotDel=id=>accessShots('readwrite',store=>store.delete(id));
 
 // ---------- copia de seguridad ----------
 export async function makeBackup() {
@@ -71,7 +87,7 @@ export async function applyPendingRestore(){
 }
 export async function wipeAll() {
   for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k);
-  try { const d = await db(); await new Promise(res => { const t = d.transaction('shots', 'readwrite'); t.objectStore('shots').clear(); t.oncomplete = res; }); } catch(e) { console.error(e); throw e; }
+  await accessShots('readwrite',store=>store.clear());
 }
 // ---------- exportaciones ----------
 // Descarga de un archivo generado. Dentro de claude.ai usa la capacidad «downloads» (el visor pide confirmación);

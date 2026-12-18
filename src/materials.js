@@ -24,7 +24,7 @@ export function tissueOf(m) {
   if(!['artery','vein','nerve','bone'].includes(k)){
     if(/dura mater|arachnoid mater|pia mater/.test(en))return 'meninges';
     if(/cerebell/.test(en)&&m.sys==='snc')return 'cerebellum';
-    if(/brainstem|brain stem|medulla oblongata|^pons\\b|midbrain/.test(en)&&m.sys==='snc')return 'brainstem';
+    if(/brainstem|brain stem|medulla oblongata|^pons\b|midbrain/.test(en)&&m.sys==='snc')return 'brainstem';
     if(/spinal cord/.test(en))return 'cord';
     if(/adipose|fat pad/.test(en))return 'fat';
     if(m.sys==='cv'&&/valve|cusp|leaflet|chorda/.test(en))return 'valve';

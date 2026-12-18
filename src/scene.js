@@ -138,14 +138,26 @@ export class Viewer {
   }
   // ---------- perfil gráfico y resolución adaptativa ----------
   setProfile(name){
-    this.preference=name in PROFILES?name:'auto';
+    const previous=this.profile;
+    this.preference=Object.prototype.hasOwnProperty.call(PROFILES,name)?name:'auto';
     this.profile=this.preference==='auto'?((this.light||this.software)?'ligero':'equilibrado'):name;
+    if(previous&&this.S.size&&(previous==='ligero')!==(this.profile==='ligero')&&!this.light){
+      const replace=mesh=>{
+        const old=mesh.material;
+        const next=makeMaterial(old.userData.tissue,{color:old.color,physical:this.profile!=='ligero',aux:!!mesh.geometry.attributes.fiber,clippingPlanes:this.clipPlanes});
+        for(const prop of ['vertexColors','polygonOffset','polygonOffsetFactor','polygonOffsetUnits'])next[prop]=old[prop];
+        mesh.material=next;old.dispose();
+      };
+      for(const s of this.S.values())replace(s.mesh);
+      for(const b of this.batches||[]){replace(b.bm);b.mat=b.bm.material}
+      this.applyAll();
+    }
     this.scale=new Scale();this.times=[];this._wasMoving=false;this._applyProfile();
   }
   _applyProfile(){
     const P=PROFILES[this.profile||'equilibrado'];
     const area=Math.max(1,this.host.clientWidth*this.host.clientHeight);
-    this.maxDpr=Math.min(window.devicePixelRatio||1,P.dpr,Math.sqrt(6000000/area));
+    this.maxDpr=Math.min(window.devicePixelRatio||1,this.light?1:P.dpr,Math.sqrt(6000000/area));
     this._setLowRes(false);
     this.aoOn=!!P.ao&&!this.light&&this.renderer.capabilities.isWebGL2&&!this.aoAutoOff;
     this._aoPending=this.aoOn;if(!this.aoOn)this.releaseAO();
@@ -191,10 +203,10 @@ export class Viewer {
     if (this.composer || this._aoFailed) return !!this.composer;
     try {
       const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, pr = this.renderer.getPixelRatio();
-      const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 });
+      const rt = new THREE.WebGLRenderTarget(Math.floor(w * pr), Math.floor(h * pr), { type: THREE.HalfFloatType, samples: 4 });
       this.composer = new EffectComposer(this.renderer, rt); this.composer.setPixelRatio(pr); this.composer.setSize(w, h);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      const ao = new AtlasGTAO(this.scene, this.camera, w * pr, h * pr);
+      const ao = new AtlasGTAO(this.scene, this.camera, Math.floor(w * pr), Math.floor(h * pr));
       ao.normalMaterial.side = THREE.DoubleSide; ao.normalMaterial.clippingPlanes = this.clipPlanes;
       ao.blendIntensity = 0.85;
       ao.updateGtaoMaterial({ radius: 0.018, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 16, distanceFallOff: 1.0, screenSpaceRadius: false });
@@ -301,7 +313,7 @@ export class Viewer {
       if (st.region && !st.region.has(s.key)) vis = false;
       if (st.detailOnly && !s.detail && !s.replaced) vis = false;
       if (preg && (s.key === 'uterus')) vis = false;
-      if (st.isolate) vis = st.isolate.has(s.key);
+      if (st.isolate) vis = st.isolate.has(s.key) && !st.hidden.has(s.key);
       // embarazo: la pared abdominal base se deforma con el vientre, así que sustituye a las piezas detalladas
       if (s.replaced && !(preg && s.key === 'abdominal_muscles')) vis = false;
       if (preg && s.detail && s.group === 'abdominal_muscles') vis = false;
@@ -339,7 +351,7 @@ export class Viewer {
     const was = sys in W ? W[sys] : st.sysOn[sys] !== false; if (was === on) return; W[sys] = on;
     // opacidad del usuario para ese sistema (se restaura al terminar)
     if (!F[sys]) F[sys] = { had: sys in st.sysOpacity, target: st.sysOpacity[sys] };
-    const f = F[sys]; const base = f.target ?? 1; const from = st.sysOn[sys] === false ? 0 : (st.sysOpacity[sys] ?? 1) / base;
+    const f = F[sys]; const base = f.target ?? 1; const from = st.sysOn[sys] === false ? 0 : (st.sysOpacity[sys] ?? 1) / (base||1);
     const finish = () => { if (f.had) st.sysOpacity[sys] = f.target; else delete st.sysOpacity[sys]; st.sysOn[sys] = on; delete F[sys]; delete W[sys]; };
     if (this.instant || (this.applyMs || 0) > 40 || this.contextLost) { finish(); return this.applyAll(); }
     st.sysOn[sys] = true; const t0 = performance.now(), D = 280 * Math.abs((on ? 1 : 0) - from) + 1; f.tok = (f.tok || 0) + 1; const tok = f.tok;
@@ -368,7 +380,12 @@ export class Viewer {
       clip: { ...st.clip }, explode: st.explode, region: st.region ? [...st.region] : null, detailOnly: st.detailOnly, multi: [...st.multi],
       cam: { p: this.camera.position.toArray(), t: this.controls.target.toArray() } };
   }
+  cancelFades(){
+    for(const key of Object.keys(this._sysFade||{}))delete this._sysFade[key];
+    this._sysWant={};
+  }
   restoreState(o, withCamera = true) {
+    this.cancelFades();
     const st = this.state; st.hidden = new Set(o.hidden || []); st.opacity = { ...(o.opacity || {}) }; st.color = { ...(o.color || {}) }; st.isolate = o.isolate ? new Set(o.isolate) : null;
     st.peel = o.peel ?? st.peel; st.sysOn = { ...st.sysOn, ...(o.sysOn || {}) }; st.sysOpacity = { ...(o.sysOpacity || {}) }; st.explode = o.explode || 0;
     st.region = o.region ? new Set(o.region) : null; st.detailOnly = !!o.detailOnly; st.multi = new Set(o.multi || []);
@@ -396,6 +413,7 @@ export class Viewer {
   }
   isolate(keys) { this.state.isolate = keys && keys.length ? new Set(keys) : null; this.applyAll(); }
   resetView() {
+    this.cancelFades();
     const st = this.state; st.hidden.clear(); st.opacity = {}; st.color = {}; st.isolate = null;st.region=null;st.detailOnly=false;st.multi.clear(); st.highlight = null;
     this.clearLesions(); this.applyAll();
   }

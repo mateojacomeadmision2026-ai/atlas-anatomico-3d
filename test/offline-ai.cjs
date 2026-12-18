@@ -38,9 +38,9 @@ const full = p => p.waitForFunction(() => window.atlas && atlas.viewer.detailLoa
   await ctx.close();
 
   // ---------- descarga desde la app y apertura sin red ----------
-  const ctx2 = await b.newContext({ acceptDownloads: true }); const p2 = await ctx2.newPage();
+  const ctx2 = await b.newContext({ acceptDownloads: true }); const p2 = await ctx2.newPage();p2.on('pageerror',e=>console.error(e));p2.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,180))});
   await p2.addInitScript(() => { localStorage.setItem('atlas3d.welcomed', 'true'); });
-  await p2.goto('file://' + path.join(ROOT, 'dist/atlas-anatomico-3d.html')); await ready(p2);
+  await p2.goto('file://' + path.join(ROOT, 'dist/atlas-anatomico-3d.html')); console.log(await p2.evaluate(()=>[document.title,window.atlas?.viewer.isNull,document.querySelectorAll('script[id^=glb-]').length]));await ready(p2);
   await p2.click('#aboutBtn'); const [dl] = await Promise.all([p2.waitForEvent('download'), p2.click('#dlOffline')]);
   const saved = path.join(OUT, 'descargado-desde-la-app.html'); await dl.saveAs(saved); const size = fs.statSync(saved).size;
   await ctx2.close();
@@ -79,4 +79,4 @@ const full = p => p.waitForFunction(() => window.atlas && atlas.viewer.detailLoa
   fs.writeFileSync(path.join(OUT, 'results-offline-ai.json'), JSON.stringify(results, null, 1));
   console.log(`\n${results.filter(r => r.pass).length}/${results.length} pruebas superadas`);
   process.exit(results.every(r=>r.pass)?0:1);
-})().catch(e => { console.log('ERROR', e.message); process.exit(1); });
+})().catch(e => { console.log('ERROR', e.stack); process.exit(1); });

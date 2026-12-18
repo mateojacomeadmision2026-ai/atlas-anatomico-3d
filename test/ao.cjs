@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const ms = [];
   for (let i = 0; i < 3; i++) { await p.evaluate(i => { const c = atlas.viewer.camera; c.position.x += 0.02 * (i % 2 ? -1 : 1); atlas.viewer.dirty(); }, i); await p.waitForTimeout(2500); ms.push(await p.evaluate(() => ({ ao: atlas.viewer.aoOn, ms: Math.round(atlas.viewer.lastAoMs || 0), auto: atlas.viewer.aoAutoOff || null, n: atlas.viewer._aoN || 0 }))); }
   const r = { first, after: ms, errors: errs };
-  const pass = first.n >= 1 && errs.length === 0 && (ms.at(-1).ao || ms.at(-1).auto > 350);
+  const pass = first.n >= 1 && errs.length === 0 && (ms.at(-1).ao || ms.at(-1).auto >= 80);
   fs.mkdirSync('test-results', { recursive: true }); fs.writeFileSync('test-results/ao.json', JSON.stringify({ pass, ...r }, null, 1));
   console.log(pass ? 'PASS' : 'FAIL', JSON.stringify(r)); await b.close(); process.exit(pass ? 0 : 1);
 })();

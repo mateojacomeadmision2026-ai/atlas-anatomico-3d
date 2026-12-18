@@ -16,7 +16,7 @@ const head = `<title>Atlas Anatómico 3D</title>
 <style>${css}</style>`;
 // Atribución visible en el propio archivo (CC BY 4.0)
 const notices=['ATTRIBUTION-svitylo.md','ATTRIBUTION-open-anatomy-3d.md'].map(n=>fs.readFileSync(path.join(root,'assets',n),'utf8')).join('\n').replace(/--/g,'—');
-const credit = `<!-- ${notices} -->\n<!-- Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); preparados por open-anatomy-3d (CC BY 4.0) y modificados (simplificación, estructuras procedurales). Piezas adicionales: Z-Anatomy (Svitylo 3D Anatomy Data 1.2.0), CC BY-SA 4.0; mallas derivadas compartidas bajo CC BY-SA 4.0. Three.js y meshoptimizer: MIT. -->`;
+const credit = `<!-- ${notices} -->\n<!-- Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); preparados por open-anatomy-3d (CC BY 4.0) y modificados (simplificación, estructuras procedurales). Piezas adicionales: Z-Anatomy (Svitylo 3D Anatomy Data 1.2.0), CC BY-SA 4.0; mallas derivadas compartidas bajo CC BY-SA 4.0. Three.js, fflate y meshoptimizer: MIT. -->`;
 const body = `${head}\n${credit}\n${['male-lite', 'female-lite', 'male-full', 'female-full', 'detail-male', 'z-male'].map(glb).join('\n')}\n<script>${js}</script>`;
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/atlas-anatomico-3d.html'), body);
@@ -35,7 +35,7 @@ fs.copyFileSync(path.join(root, 'dist/atlas-anatomico-3d-standalone.html'), path
 fs.writeFileSync(path.join(pwaDir, '.nojekyll'), '');
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0a84ff"/><g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><circle cx="256" cy="170" r="64"/><path d="M152 290c28 22 66 34 104 34s76-12 104-34M256 324v120M192 444h128"/></g></svg>`;
 fs.writeFileSync(path.join(pwaDir, 'icon.svg'), icon);
-fs.writeFileSync(path.join(pwaDir, 'manifest.webmanifest'), JSON.stringify({ name: 'Atlas Anatómico 3D', short_name: 'Atlas 3D', lang: 'es', start_url: './index.html', scope: './', display: 'standalone',
+fs.writeFileSync(path.join(pwaDir, 'manifest.webmanifest'), JSON.stringify({ name: 'CORPUS 3D · Atlas anatómico', short_name: 'CORPUS 3D', lang: 'es', start_url: './index.html', scope: './', display: 'standalone',
   background_color: '#000000', theme_color: '#000000', description: 'Atlas 3D de anatomía humana para estudiantes de Medicina. Funciona sin conexión.', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] }, null, 1));
 const hashes=Object.fromEntries(PACKS.map(n=>[n,digest(fs.readFileSync(packFile(n)))]));
 const swReg = `<script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

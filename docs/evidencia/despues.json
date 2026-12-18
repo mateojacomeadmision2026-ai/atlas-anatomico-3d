@@ -1,0 +1,119 @@
+{
+  "cold": {
+    "nav": 2294,
+    "interactive": 2664,
+    "complete": 10800
+  },
+  "warm": {
+    "nav": 4301,
+    "interactive": 5097,
+    "complete": 10677
+  },
+  "results": {
+    "structure": 3559,
+    "geo": 3559,
+    "mat": 3559,
+    "systems": {
+      "cv": 384138,
+      "mus": 781766,
+      "resp": 64783,
+      "snc": 195062,
+      "dig": 159233,
+      "esq": 331528,
+      "sen": 43073,
+      "snp": 58424,
+      "rep": 8167,
+      "endo": 5948,
+      "uri": 17304,
+      "lin": 22031,
+      "teg": 12980,
+      "sna": 9614,
+      "art": 74333
+    },
+    "start": {
+      "profile": "ligero",
+      "canvas": [
+        1475,
+        835
+      ],
+      "css": [
+        1180,
+        668
+      ],
+      "dpr": 1.25,
+      "render": {
+        "frame": 6,
+        "calls": 84,
+        "triangles": 1517414,
+        "points": 0,
+        "lines": 0
+      },
+      "memory": {
+        "geometries": 242,
+        "textures": 0
+      },
+      "heap": 162313897
+    },
+    "moving": {
+      "profile": "ligero",
+      "canvas": [
+        1475,
+        835
+      ],
+      "css": [
+        1180,
+        668
+      ],
+      "dpr": 1.25,
+      "render": {
+        "frame": 22,
+        "calls": 84,
+        "triangles": 1390888,
+        "points": 0,
+        "lines": 0
+      },
+      "memory": {
+        "geometries": 242,
+        "textures": 0
+      },
+      "heap": 143461299
+    },
+    "end": {
+      "profile": "ligero",
+      "canvas": [
+        1475,
+        835
+      ],
+      "css": [
+        1180,
+        668
+      ],
+      "dpr": 1.25,
+      "render": {
+        "frame": 23,
+        "calls": 84,
+        "triangles": 1390888,
+        "points": 0,
+        "lines": 0
+      },
+      "memory": {
+        "geometries": 242,
+        "textures": 0
+      },
+      "heap": 143797829
+    },
+    "frames": 16,
+    "fps": 0.7805220717007088,
+    "ms": [
+      1533.2999999999993,
+      1783.300000000001,
+      1783.300000000001
+    ],
+    "js": [
+      6.5,
+      33.9000000001397,
+      33.9000000001397
+    ]
+  },
+  "errors": []
+}
