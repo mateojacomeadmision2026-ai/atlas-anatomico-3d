@@ -331,7 +331,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <div id="regionchip" hidden></div>
     <div id="multibar" hidden></div>
     <button id="exitfocus" hidden aria-label="Salir del modo concentración">Salir del modo concentración</button>
-    <div id="hint" hidden>Toca cualquier parte del cuerpo para ver su ficha</div>
+    <div id="hint" hidden>Toca el modelo para ver la ficha</div>
     <div id="zoomRail"></div><div id="tools" role="toolbar" aria-label="Herramientas 3D">
       <button class="iconbtn" data-t="catalog" title="Regiones del cuerpo (R)" aria-label="Regiones del cuerpo">${I.grid}</button>
       <button class="iconbtn" data-t="panel" title="Capas y estructuras" aria-label="Capas y estructuras">${I.list}</button>

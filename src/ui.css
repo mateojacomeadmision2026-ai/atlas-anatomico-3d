@@ -564,7 +564,7 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
 #main #regionchip{top:calc(var(--upper) + 245px);left:calc(var(--inL) + 20px)}
 .pop{max-height:calc(100% - var(--upper) - 92px);overflow:auto;bottom:var(--lower)}
 #main .btn,.chip{min-height:36px}
-#main #hint{bottom:var(--lower);max-width:90%;white-space:normal;text-align:center}
+#main #hint{bottom:calc(var(--lower) + 3px);left:calc(var(--inL) + 12px);transform:none;animation:none;border-radius:12px;padding:8px 10px;line-height:1.3;max-width:min(30%,242px);white-space:normal;text-align:left;text-wrap:balance}
 #main #status,#main #quizbanner{top:calc(var(--upper) + 6px);max-width:min(550px,86%);white-space:normal;text-align:center}
 #main .dock .dbody{overflow-x:hidden;overflow-wrap:anywhere}
 #main .studynav{grid-template-columns:repeat(3,1fr)}
