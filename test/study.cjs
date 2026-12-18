@@ -48,8 +48,8 @@ const results = []; const ok = (name, pass, detail) => { results.push({ name, pa
   await p2.addInitScript(() => { localStorage.setItem('atlas3d.welcomed', 'true'); });
   await p2.goto(FILE); await p2.waitForFunction(() => window.atlas && atlas.viewer.detailLoaded && !document.querySelector('#status').textContent, null, { timeout: 300000 });
   await p2.click('.navtabs [data-mode=study]'); await p2.click('[data-st=notes]'); await p2.waitForSelector('#bkImp', { state: 'attached' });
-  await p2.setInputFiles('#bkImp', bkPath);
-  await p2.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('atlas3d.notes') || '{}')).length > 0, null, { timeout: 30000 }).catch(() => { }); await p2.waitForTimeout(1500);
+  const reloaded=p2.waitForEvent('load',{timeout:90000});await p2.setInputFiles('#bkImp', bkPath);await reloaded;
+  await p2.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('atlas3d.notes') || '{}')).length > 0, null, { timeout: 30000 });
   const restored = await p2.evaluate(() => ({ msg: document.querySelector('#bkMsg')?.innerText, notes: Object.keys(JSON.parse(localStorage.getItem('atlas3d.notes') || '{}')).length, exams: JSON.parse(localStorage.getItem('atlas3d.exams') || '[]').length }));
   ok('Importación: restaura la copia en otro navegador', restored.notes === 1 && restored.exams === 1, JSON.stringify(restored));
   await ctx2.close();

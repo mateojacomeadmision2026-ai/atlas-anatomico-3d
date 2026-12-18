@@ -8,10 +8,9 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { gunzipSync } from 'fflate';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
-import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import { MeshoptDecoder as RefDecoder } from '../node_modules/meshoptimizer/meshopt_decoder_reference.js';
+import {meshReady,unpackAsync,decodeBytes} from './renderer/codec.js';
+import {detailParts} from './renderer/worker.js';
+import {chooseLOD,mergeStatic,updateIndex} from './renderer/lod.js';
 import { buildProcedural, buildPregnancy, buildLesion } from './procedural.js';
 import { tissueOf, TISSUE, makeMaterial, computeAux, MICRO, FIBERU } from './materials.js';
 
@@ -25,71 +24,6 @@ const THIN = new Set(['cv', 'snp', 'sna', 'lin']);
 // músculos ligeramente por delante del hueso que cubren (evita que asomen puntos del cráneo bajo el frontal)
 const setOffset = (mat, sys) => { const u = THIN.has(sys) ? -2 : sys === 'mus' ? -1 : 0; if (u) { mat.polygonOffset = true; mat.polygonOffsetFactor = u / 2; mat.polygonOffsetUnits = u; } };
 export const LAYER_NAMES = ['Piel', 'Músculo', 'Hueso', 'Órganos'];
-
-function b64ToU8(b64) {
-  const bin = atob(b64); const u = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return u;
-}
-// Decodificador de meshoptimizer (WebAssembly). Si el navegador o la página bloquean WebAssembly,
-// se usa el decodificador de referencia en JavaScript puro del mismo proyecto (más lento, mismo resultado).
-let DEC = null, SIMP = null;
-export async function meshReady() {
-  if (DEC) return;
-  const to = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('tiempo agotado')), ms))]);
-  try { await to(MeshoptDecoder.ready, 4000); if (!MeshoptDecoder.supported) throw new Error('sin soporte'); DEC = MeshoptDecoder; } catch (e) { DEC = RefDecoder; }
-  try { await to(MeshoptSimplifier.ready, 4000); if (MeshoptSimplifier.supported === false) throw 0; SIMP = MeshoptSimplifier; } catch (e) { SIMP = null; }
-}
-export const meshInfo = () => ({ decoder: DEC === RefDecoder ? 'js' : DEC ? 'wasm' : null, simplifier: !!SIMP });
-// nivel de detalle: reduce una pieza al número de triángulos de la versión anterior (misma simplificación que el empaquetado)
-export function simplifyTo(pos, idx, tris) {
-  if (!SIMP || idx.length / 3 <= tris) return null;
-  const I = idx instanceof Uint32Array ? idx : new Uint32Array(idx);
-  let r = SIMP.simplify(I, pos, 3, tris * 3, 0.05); if (r[0].length / 3 > tris * 1.6) r = SIMP.simplify(I, pos, 3, tris * 3, 1.0);
-  const map = new Map(), out = [], ni = new Uint32Array(r[0].length);
-  for (let i = 0; i < ni.length; i++) { const v = r[0][i]; let j = map.get(v); if (j === undefined) { j = map.size; map.set(v, j); out.push(pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]); } ni[i] = j; }
-  return { pos: new Float32Array(out), idx: ni };
-}
-function* decodeMO(u8) {
-  const hl = new DataView(u8.buffer, u8.byteOffset).getUint32(4, true);
-  const header = JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + hl))); const al = x => (x + 3) & ~3; let o = al(8 + hl); const out = [];
-  for (const p of header) {
-    const vb = u8.subarray(o, o + p.vb); o = al(o + p.vb); const ib = u8.subarray(o, o + p.ib); o = al(o + p.ib);
-    const Q = new Uint16Array(p.n * 4); DEC.decodeVertexBuffer(new Uint8Array(Q.buffer), p.n, 8, vb);
-    const idx = new Uint32Array(p.ni); DEC.decodeIndexBuffer(new Uint8Array(idx.buffer), p.ni, 4, ib);
-    const pos = new Float32Array(p.n * 3);
-    for (let k = 0; k < 3; k++) { const mn = p.mn[k], sc = (p.mx[k] - p.mn[k]) / 65535; for (let i = 0; i < p.n; i++) pos[3 * i + k] = mn + Q[4 * i + k] * sc; }
-    yield { name: p.name, pos, idx: p.n > 65535 ? idx : new Uint16Array(idx), lo: p.lo };
-  }
-}
-// Formatos: «MO1» (códec meshoptimizer + gzip) o el anterior: gzip( cabecera JSON + posiciones cuantizadas 16 bit con delta + índices con delta )
-// descompresión fuera del hilo principal cuando el navegador tiene DecompressionStream (Chrome 80+, Safari 16.4+)
-export async function unpackAsync(b64) {
-  const z = typeof b64 === 'string' ? b64ToU8(b64) : b64;
-  if (typeof DecompressionStream === 'function') {
-    try { return new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); } catch (e) { }
-  }
-  return gunzipSync(z);
-}
-// devuelve las piezas de una en una (decodificación perezosa: el bucle de carga puede ceder el hilo entre piezas)
-export function decodePack(b64) { return decodeBytes(gunzipSync(typeof b64 === 'string' ? b64ToU8(b64) : b64)); }
-function decodeBytes(u8) {
-  if (u8[0] === 77 && u8[1] === 79 && u8[2] === 49 && u8[3] === 0) { if (!DEC) throw new Error('decodificador no inicializado'); return decodeMO(u8); }
-  const buf = u8.buffer; const base = u8.byteOffset;
-  const hl = new DataView(buf, base).getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl)));
-  let off = (4 + hl + 3) & ~3; const out = [];
-  for (const p of header) {
-    const D = new Uint16Array(buf, base + off, p.n * 3); off = (off + p.n * 6 + 3) & ~3;
-    const ID = p.big ? new Uint32Array(buf, base + off, p.ni) : new Uint16Array(buf, base + off, p.ni); off = (off + p.ni * (p.big ? 4 : 2) + 3) & ~3;
-    const pos = new Float32Array(p.n * 3);
-    for (let k = 0; k < 3; k++) { const mn = p.mn[k], sc = (p.mx[k] - p.mn[k]) / 65535; let v = 0; for (let i = 0; i < p.n; i++) { v = (v + D[k * p.n + i]) & 0xffff; pos[3 * i + k] = mn + v * sc; } }
-    const idx = p.big ? new Uint32Array(p.ni) : new Uint16Array(p.ni); let prev = 0;
-    for (let i = 0; i < p.ni; i++) { prev = p.big ? (prev + ID[i]) >>> 0 : (prev + ID[i]) & 0xffff; idx[i] = prev; }
-    out.push({ name: p.name, pos, idx });
-  }
-  return out;
-}
 
 // ---------- fibras musculares (sombreado educativo) ----------
 // Cada pieza muscular recibe por vértice la dirección de su eje principal (análisis de componentes principales de su malla).
@@ -135,7 +69,7 @@ export class Viewer {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.contextLost = false; this._applyProfile(); this.dirty(); this.opts.onContext?.('restored'); });
     this.scene = new THREE.Scene();
     // reflejo ambiental suave (estudio): da volumen y brillo «húmedo» sin texturas externas
-    try { const pm = new THREE.PMREMGenerator(this.renderer); this._env = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environment = this._env; this.scene.environmentIntensity = 0.45; pm.dispose(); } catch (e) { this._env = null; }
+    try { const pm = new THREE.PMREMGenerator(this.renderer); const room=new RoomEnvironment();this.envTarget=pm.fromScene(room, 0.04);this._env=this.envTarget.texture;room.dispose(); this.scene.environment = this._env; this.scene.environmentIntensity = 0.45; pm.dispose(); } catch (e) { console.warn('Entorno no disponible',e);this._env = null; }
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.01, 20);
     this.camera.position.set(0, 1.0, 3.6);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -168,7 +102,7 @@ export class Viewer {
     this.observer=new ResizeObserver(()=>this._applyProfile());this.observer.observe(host);
     this._setupPointer();
     this.resize();
-    this._loop = this._loop.bind(this); this.dirty();
+    cancelAnimationFrame(this._raf);this._raf=0;this._loop = this._loop.bind(this); this.dirty();
   }
   schedule(){if(this._loop&&this.controls&&!this._raf&&!this.disposed)this._raf=requestAnimationFrame(t=>{this._raf=0;this._loop(t)})}
   dirty() { this.schedule();this._needs = true; if (this.aoOn) this._aoPending = true; }
@@ -204,7 +138,7 @@ export class Viewer {
   // ---------- perfil gráfico y resolución adaptativa ----------
   setProfile(name){
     this.preference=name in PROFILES?name:'auto';
-    this.profile=this.preference==='auto'?(this.light?'ligero':'equilibrado'):name;
+    this.profile=this.preference==='auto'?((this.light||this.software)?'ligero':'equilibrado'):name;
     this.scale=new Scale();this.times=[];this._wasMoving=false;this._applyProfile();
   }
   _applyProfile(){
@@ -213,7 +147,7 @@ export class Viewer {
     this.maxDpr=Math.min(window.devicePixelRatio||1,P.dpr,Math.sqrt(6000000/area));
     this._setLowRes(false);
     this.aoOn=!!P.ao&&!this.light&&this.renderer.capabilities.isWebGL2&&!this.aoAutoOff;
-    this._aoPending=this.aoOn;
+    this._aoPending=this.aoOn;if(!this.aoOn)this.releaseAO();
     if(this._env!==undefined)this.scene.environment=P.env?this._env:null;
     this.resize();
   }
@@ -263,7 +197,7 @@ export class Viewer {
   }
   // ---------- carga ----------
   cancelLoad(){
-    this._detailTok=(this._detailTok||0)+1;this.detailLoaded=false;this._workerCancel?.();
+    this._detailTok=(this._detailTok||0)+1;this.detailLoaded=false;this._workerCancel?.();this.times=[];this.setHelpers([]);
   }
   async load(sex, quality, b64, signal) {
     if(signal?.aborted)return;
@@ -273,7 +207,7 @@ export class Viewer {
     // limpiar
     for (const s of this.S.values()) { s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
     this._clearBatches();
-    this.root.clear(); this.S.clear(); this.lesionGroup.clear(); this._pregSig = undefined; this.groups = null; this.detailLoaded = false;
+    this.root.clear(); this.S.clear(); this.clearLesions(); this._pregSig = undefined; this.groups = null; this.detailLoaded = false;
     for (const part of parts) {
       let key = part.name;
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(part.pos, 3)); g2.setIndex(new THREE.BufferAttribute(part.idx, 1));
@@ -382,6 +316,7 @@ export class Viewer {
       if (st.highlight && st.highlight.keys.has(s.key)) m.color.copy(new THREE.Color(st.highlight.color));
       m.emissive.setRGB(0, 0, 0);
     }
+    this.pickables=[...this.S.values()].filter(s=>s.vis&&s.op>.15).map(s=>s.mesh);
     this._applyExplode();
     this._applyPregnancy();
     this._syncBatches();
@@ -452,7 +387,7 @@ export class Viewer {
   isolate(keys) { this.state.isolate = keys && keys.length ? new Set(keys) : null; this.applyAll(); }
   resetView() {
     const st = this.state; st.hidden.clear(); st.opacity = {}; st.color = {}; st.isolate = null; st.highlight = null;
-    this.lesionGroup.clear(); this.applyAll();
+    this.clearLesions(); this.applyAll();
   }
   select(key) {
     const prev = this.state.selected; const prevSet = this.state.selSet || new Set(); this.state.selected = key; this.state.selSet = new Set(key ? this.members(key) : []);
@@ -589,7 +524,7 @@ export class Viewer {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const objs = [...this.S.values()].filter(s => s.vis && s.op > 0.15).map(s => s.mesh);
+    const objs=this.pickables||[];
     const hits = this.raycaster.intersectObjects(objs, false);
     for (const h of hits) {
       if (this.clipPlanes.length && this.clipPlane.distanceToPoint(h.point) < 0) continue;
@@ -602,8 +537,20 @@ export class Viewer {
   }
 
   // ---------- enfermedades ----------
+  clearLesions(){for(const o of this.lesionGroup.children){o.geometry?.dispose();o.material?.dispose()}this.lesionGroup.clear()}
+  releaseAO(){
+    for(const pass of this.composer?.passes||[])pass.dispose?.();
+    this.composer?.dispose();this.composer=null;this.aoPass=null;
+  }
+  dispose(){
+    this.disposed=true;cancelAnimationFrame(this._raf);this.cancelLoad();this.bench?.abort();
+    this.controls.dispose();this.observer.disconnect();window.removeEventListener('resize',this._resize);
+    this.detachGestures?.();this._clearBatches();this.setHelpers([]);this.clearLesions();
+    for(const s of this.S.values()){s.mesh.geometry.dispose();s.mesh.material.dispose()}
+    this.S.clear();this.root.clear();this.releaseAO();this.envTarget?.dispose();this.renderer.dispose();this.renderer.domElement.remove();
+  }
   showDisease(spec) {
-    this.lesionGroup.clear();
+    this.clearLesions();
     if (!spec) { this.state.highlight = null; this.applyAll(); return; }
     const keys = new Set((spec.organs || []).flatMap(k => this.expandKey(k)));
     this.state.highlight = { keys, color: spec.color || '#d9480f' };
@@ -631,22 +578,20 @@ export class Viewer {
   async loadDetail(packs, isGroupKeep, onProgress) {
     if (typeof packs === 'string') packs = [{ b64: packs }];
     const serial=this._detailTok;await meshReady();if(this._detailTok!==serial)return false;
-    const lod = this.profile === 'ligero'; this.lodActive = lod; let nLod = 0;
+    this.lodActive=true; let nLod = 0;
     const tok = (this._detailTok = (this._detailTok || 0) + 1);
     this._clearBatches();
     for (const s of [...this.S.values()]) if (s.detail) { this.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); this.S.delete(s.key); }
     for (const s of this.S.values()) s.replaced = false;
     this.groups = new Map();
     let done = 0, t0 = performance.now();
-    for (const pk of packs) for (const part of pk.b64 ? decodeBytes(await unpackAsync(pk.b64)) : []) {
+    for (const pk of packs) for (const part of pk.b64 ? await detailParts(pk.b64,this) : []) {
       if(tok!==this._detailTok)return false;
       // cede el hilo principal cada ~12 ms para que la página siga respondiendo
       if (performance.now() - t0 > 12) { onProgress?.(done); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); if (tok !== this._detailTok) return false; }
       done++;
       if (pk.skip?.(part.name)) continue;
       const meta = this.meta(part.name); if (!meta) continue;
-      // perfil Ligero: las piezas de alta resolución vuelven al número de triángulos de la versión anterior
-      if (lod && part.lo) { const q = simplifyTo(part.pos, part.idx, part.lo); if (q) { part.pos = q.pos; part.idx = q.idx; nLod++; } }
       if (pk.xf) pk.xf(part.pos, part.name);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(part.pos, 3)); g.setIndex(new THREE.BufferAttribute(part.idx, 1));
       g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
@@ -654,6 +599,7 @@ export class Viewer {
       computeAux(g, tis, tis === 'muscle' ? principalAxis(part.pos) : null);
       const mesh = new THREE.Mesh(g); mesh.name = part.name; this._register(part.name, mesh);
       const s = this.S.get(part.name); s.detail = true; s.group = meta.group;
+      if(part.low&&['muscle','fascia','liver','lung','gut','organ'].includes(tis)&&!THIN.has(s.sys)&&s.radius>.018){s.low=part.low;nLod++}
       if (!this.groups.has(meta.group)) this.groups.set(meta.group, []); this.groups.get(meta.group).push(part.name);
       this.root.add(mesh);
     }
@@ -663,11 +609,10 @@ export class Viewer {
     await this._buildBatches(tok);
     if (tok !== this._detailTok) return false;
     // compila los sombreadores antes del primer dibujo (en paralelo si la GPU lo admite): evita un bloqueo largo al terminar la carga
-    try { if (this.renderer.compileAsync) await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise(r => setTimeout(r, 8000))]); } catch (e) { }
+    try { if (this.renderer.compileAsync) await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise(r => setTimeout(r, 8000))]); } catch (e) {console.warn('Precompilación',e)}
     if (tok !== this._detailTok) return false;
     this.detailLoaded = true; this._pregSig = undefined; this.lodCount = nLod;
-    this.applyAll(); return true;
-    this.applyAll();
+    this.applyAll();return true;
   }
 
   // piezas que representan un concepto: él mismo o, si fue sustituido por el detalle, todas sus piezas
@@ -699,14 +644,9 @@ export class Viewer {
         const [bt, bs] = k.split('|');
         const mat = makeMaterial(bt, { color: '#ffffff', physical: this.profile !== 'ligero' && !this.light, aux: true, clippingPlanes: this.clipPlanes });
         setOffset(mat, bs);
-        const bm = new THREE.BatchedMesh(b.list.length, b.nv, b.ni, mat); bm.userData.batch = k; bm.frustumCulled = false;
-        for (const s of b.list) {
-          const gid = bm.addGeometry(s.mesh.geometry); const iid = bm.addInstance(gid); bm.setColorAt(iid, s.baseColor); s.batch = { bm, iid, on: true };
-          // cede el hilo cada ~12 ms también al construir los lotes (antes era un bloqueo de varios cientos de ms)
-          if (tok != null && performance.now() - t0 > 12) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); if (tok !== this._detailTok) { bm.dispose(); mat.dispose(); return; } }
-        }
-        bm.computeBoundingSphere?.();
-        this.root.add(bm); this.batches.push({ key: k, bm, list: b.list, mat });
+        const bm=mergeStatic(b.list,b.nv,b.ni,mat);bm.userData.batch=k;
+        this.root.add(bm); this.batches.push({key:k,bm,list:b.list,mat,candidates:b.list.filter(s=>s.low),changed:true});
+        if(performance.now()-t0>9){await new Promise(r=>setTimeout(r,0));if(tok!==this._detailTok)return;t0=performance.now()}
       }
     } catch (e) { console.warn('BatchedMesh no disponible, se dibuja pieza a pieza', e); this._clearBatches(); }
   }
@@ -720,10 +660,10 @@ export class Viewer {
       let any = false;
       for (const s of b.list) {
         const inB = best !== null && s.vis && !s.special && Math.round(s.op * 500) === best;
-        if (inB !== s.batch.on) { b.bm.setVisibleAt(s.batch.iid, inB); s.batch.on = inB; }
+        if (inB !== s.batch.on) { b.changed=true; s.batch.on = inB; }
         if (inB) { s.mesh.visible = false; any = true; }
       }
-      b.bm.visible = any;
+      b.bm.visible = any;if(b.changed)updateIndex(b);
       const op = best === null ? 1 : best / 500; const m = b.mat; const tr = op < 0.999;
       if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
       m.opacity = op; m.depthWrite = op > 0.55; b.bm.renderOrder = tr ? 5 : 0;
@@ -865,7 +805,7 @@ export class Viewer {
     const moving = camSig !== this._camSig || this.controls._interacting || !!this._anim || pulse; this._camSig = camSig;
     this._spotPending = !!st.spot && moving;
     const userMove = this.controls._interacting || !!this._anim;
-    this._setLowRes(userMove);
+    this._setLowRes(userMove);chooseLOD(this,userMove);
     if(userMove||this._wasMoving)this.schedule();
     if (!userMove && this._labStale) this._needs = true;
     if (!moving && st.spot && this._smartSpot(camSig)) { this.applyAll(); return; }
@@ -875,7 +815,7 @@ export class Viewer {
       // coste real medido (las 3 primeras veces se espera a la GPU con finish; la primera incluye compilar shaders y no cuenta); si un fotograma con AO supera 80 ms (tirón visible al soltar) el equipo no lo soporta bien y se desactiva
       if ((this._aoN = (this._aoN || 0) + 1) <= 3) this.renderer.getContext().finish();
       this.lastAoMs = performance.now() - tr0;
-      if (this._aoN >= 2 && this._aoN <= 3 && this.lastAoMs > 80) { this.aoOn = false; this.aoAutoOff = Math.round(this.lastAoMs); }
+      if (this._aoN >= 2 && this._aoN <= 3 && this.lastAoMs > 80) { this.aoOn = false; this.aoAutoOff = Math.round(this.lastAoMs);this.releaseAO(); }
     } else {
       this.renderer.render(this.scene, this.camera);
       if (this.aoOn) { this._aoPending = true; }
