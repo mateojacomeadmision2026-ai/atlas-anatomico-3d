@@ -1,6 +1,6 @@
 {
   "name": "atlas-anatomico-3d",
-  "version": "5.1.0",
+  "version": "6.0.0-dev.1",
   "private": true,
   "description": "Atlas 3D interactivo de anatomía humana (hombre y mujer) para estudiantes de Medicina. Funciona sin conexión: un solo HTML o PWA (GitHub Pages).",
   "type": "module",

@@ -9,5 +9,5 @@ const { chromium } = require('playwright'); const path = require('path');
   const info = await p.evaluate(() => ({ sex: atlas.viewer.sex, n: [...atlas.viewer.S.values()].filter(s => s.detail).length }));
   await p.evaluate(() => { const cv = atlas.viewer.renderer.domElement; for (const e of document.querySelectorAll('body *')) { if (e.contains(cv) || e === cv) continue; const cs = getComputedStyle(e); if (['fixed', 'absolute', 'sticky'].includes(cs.position) || e.tagName === 'HEADER' || e.tagName === 'NAV') e.style.visibility = 'hidden'; } atlas.viewer.overlay.style.display = 'none'; atlas.viewer.state.labels = false; atlas.viewer.view('anterior'); });
   await p.waitForTimeout(4000); await p.screenshot({ path: 'test-results/visual/mujer-musculos.png', timeout: 180000 });
-  console.log(JSON.stringify(info), errs); await b.close();
+  console.log(JSON.stringify(info), errs); if(errs.length||info.sex!=='female'||info.n<2000)process.exitCode=1;await b.close();
 })();

@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await p.click('.navtabs [data-mode=disease]'); await p.waitForTimeout(500); await p.click('.navtabs [data-mode=study]'); await p.waitForTimeout(500); await p.click('.navtabs [data-mode=labs]'); await p.click('[data-p=ciclo]'); await p.waitForTimeout(800); await p.click('#labBack'); await p.click('[data-sec=topo]'); await p.click('[data-o=regiones]'); await p.waitForTimeout(500); await p.click('[data-sec=embrio]'); await p.waitForTimeout(300);
     await p.click('#aboutBtn'); await p.waitForTimeout(500);
     console.log(`${f}: ${tried.length} peticiones de red intentadas ${JSON.stringify(tried.slice(0, 5))} · errores JS: ${errs.length} · estructuras: ${await p.evaluate(() => atlas.viewer.S.size)}`);
-    await ctx.close();
+    if(tried.length||errs.length)process.exitCode=1;await ctx.close();
   }
   await b.close();
 })();

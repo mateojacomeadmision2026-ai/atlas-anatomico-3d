@@ -1,5 +1,6 @@
 // Construye un único HTML autocontenido: JS + CSS + modelos (códec meshoptimizer «MO1» + gzip, o el formato antiguo) en base64.
-import { execSync } from 'child_process';
+import { createHash } from 'node:crypto';
+const digest=data=>createHash('sha256').update(data).digest('base64');
 import * as esbuild from 'esbuild';
 import fs from 'fs';
 import path from 'path';
@@ -34,20 +35,18 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rec
 fs.writeFileSync(path.join(pwaDir, 'icon.svg'), icon);
 fs.writeFileSync(path.join(pwaDir, 'manifest.webmanifest'), JSON.stringify({ name: 'Atlas Anatómico 3D', short_name: 'Atlas 3D', lang: 'es', start_url: './index.html', scope: './', display: 'standalone',
   background_color: '#000000', theme_color: '#000000', description: 'Atlas 3D de anatomía humana para estudiantes de Medicina. Funciona sin conexión.', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] }, null, 1));
-fs.writeFileSync(path.join(pwaDir, 'sw.js'), `// Service worker del Atlas Anatómico 3D (versión ${VERSION}): precachea la aplicación completa para uso sin conexión.
-const CACHE = 'atlas-anatomico-${VERSION}';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', ${PACKS.map(n => `'./packs/${n}.bin'`).join(', ')}];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', e => {
-  const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; }))
-    .catch(() => caches.match('./index.html')));
-});
-`);
-const swReg = `<script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(r => { window.__swReady = r; }).catch(e => console.warn('SW', e)));</` + `script>`;
-const web = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${head}</head><body>${credit}\n<script>window.__ATLAS_PACKS = 'packs/';</` + `script>\n<script>${js}</script></body></html>`;
+const hashes=Object.fromEntries(PACKS.map(n=>[n,digest(fs.readFileSync(packFile(n)))]));
+const swReg = `<script>if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+ const register=()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{window.__swReady=r}).catch(e=>console.warn('SW',e));
+ if(window.__atlasLoaded||window.atlas?.viewer.isNull)register();else addEventListener('atlas-loaded',register,{once:true});
+}</` + `script>`;
+const web = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${head}</head><body>${credit}\n<script>window.__ATLAS_PACKS = 'packs/';window.__hashes=${JSON.stringify(hashes)};</` + `script>\n<script>${js}</script></body></html>`;
 const pwa = web.replace('<head>', '<head><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">');
 const pwa2 = pwa.slice(0, pwa.lastIndexOf('</body>')) + swReg + pwa.slice(pwa.lastIndexOf('</body>'));
 fs.writeFileSync(path.join(pwaDir, 'index.html'), pwa2);
 console.log('PWA', path.relative(root, pwaDir), 'index.html', (pwa2.length / 1048576).toFixed(2) + ' MB +', PACKS.length, 'modelos', (PACKS.reduce((a, n) => a + fs.statSync(packFile(n)).size, 0) / 1048576).toFixed(2) + ' MB');
+
+const manifest=Object.fromEntries(['index.html','icon.svg','manifest.webmanifest',...PACKS.map(n=>'packs/'+n+'.bin')].map(n=>[n,digest(fs.readFileSync(path.join(pwaDir,n)))]));
+const sw=fs.readFileSync(path.join(root,'src/workers/offline.js'),'utf8');
+const stamp=VERSION+'-'+digest(JSON.stringify(manifest)+sw).slice(0,20);
+fs.writeFileSync(path.join(pwaDir,'sw.js'),`const MANIFEST=${JSON.stringify(manifest)},BUILD=${JSON.stringify(stamp)};\n${sw}`);

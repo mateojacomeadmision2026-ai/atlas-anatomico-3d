@@ -23,7 +23,7 @@ import BPLA from './data/bp3d-latin.js';
 import { NullViewer } from './nullviewer.js';
 import { makeAI, AI_PROVIDERS } from './ai.js';
 import { shotsAll, shotPut, shotDel, makeBackup, validateBackup, restoreBackup, applyPendingRestore, wipeAll, download, ankiCSV } from './notebook.js';
-applyPendingRestore();
+import {setCatalog} from './core/validation.js';
 // correcciones de lateralidad verificadas (tools/audit_laterality.py): se intercambian los nombres del par
 for (const [a, b] of SWAPS) for (const T of [DN, ZN]) if (T[a] && T[b]) { const t = T[a]; T[a] = T[b]; T[b] = t; }
 Object.assign(MUSCLES, MUSCLES2); Object.assign(BONES, BONES2);
@@ -38,7 +38,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const first = (t, n = 1) => { const s = String(t || ''); const re = /\.\s+/g; let m, c = 0; while ((m = re.exec(s))) { if (++c === n) return s.slice(0, m.index + 1); } return s; };
 const store = {
   get(k, d) { try { const v = localStorage.getItem('atlas3d.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('atlas3d.' + k, JSON.stringify(v)); } catch { } },
+  set(k, v) { try { localStorage.setItem('atlas3d.' + k, JSON.stringify(v)); } catch(e) { console.warn('No se pudo guardar',k,e); toast('No se pudo guardar. Revisa el espacio local.'); } },
 };
 const CONTENT = { ...C1, ...C2, ...C3 };
 const DISEASES = [...D1, ...D2, ...D3].sort((a, b) => b.p - a.p);
@@ -381,22 +381,21 @@ $('#labels').addEventListener('click', e => { const b = e.target.closest('.lab')
 
 // Modelos: incrustados en el HTML (versión de un solo archivo) o, en la versión web (GitHub Pages / PWA), archivos binarios
 // aparte que se descargan en paralelo nada más abrir la página y quedan en la caché del service worker (sin base64: menos memoria y carga más rápida)
-const PACKS_URL = window.__ATLAS_PACKS || null; const _packs = {};
-const GLB = id => {
-  const el = document.getElementById('glb-' + id); if (el) return Promise.resolve(el.textContent.trim());
-  if (!PACKS_URL) return Promise.resolve(null);
-  return _packs[id] ||= fetch(PACKS_URL + id + '.bin').then(r => { if (!r.ok) throw new Error('No se pudo descargar el modelo ' + id + ' (' + r.status + ')'); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
-};
-if (PACKS_URL) for (const id of ['male-lite', 'female-lite', 'male-full', 'female-full', 'detail-male', 'z-male']) GLB(id).catch(() => { });
+const PACKS_URL=window.__ATLAS_PACKS;
+import {readPack} from './core/packs.js';
+let controller;
 let loadToken = 0;
 async function loadModel(sex) {
   if (viewer.isNull) { S.sex = sex; store.set('sex', sex); $('#sexM').setAttribute('aria-pressed', sex === 'male'); $('#sexF').setAttribute('aria-pressed', sex === 'female'); $('#loader').hidden = true; viewer.showNotice($('#viewport')); afterLoad(false); return; }
+  controller?.abort();controller=new AbortController();
+  const signal=controller.signal,GLB=k=>readPack(k,signal);
+  viewer.cancelLoad(); status('Preparando modelo…');
   const tok = ++loadToken; S.sex = sex; store.set('sex', sex);
   $('#sexM').setAttribute('aria-pressed', sex === 'male'); $('#sexF').setAttribute('aria-pressed', sex === 'female');
   $('#loader').hidden = false; $('#loadtxt').textContent = `Cargando modelo ${sex === 'male' ? 'masculino' : 'femenino'}…`;
   await new Promise(r => setTimeout(r, 30));
   try {
-    await viewer.load(sex, 'lite', await GLB(sex + '-lite'));
+    if(signal.aborted)return; await viewer.load(sex,'lite',await GLB(sex+'-lite'),signal);
     if (tok !== loadToken) return;
     afterLoad(true);
     $('#loader').hidden = true;
@@ -404,7 +403,7 @@ async function loadModel(sex) {
       status('Cargando detalle completo…');
       await new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }));
       if (tok !== loadToken) return;
-      await viewer.load(sex, 'full', await GLB(sex + '-full'));
+      await viewer.load(sex,'full',await GLB(sex+'-full'),signal);
       if (tok !== loadToken) return;
       afterLoad(false);
       if (store.get('detail', true)) {
@@ -420,9 +419,14 @@ async function loadModel(sex) {
         linkProcedural(); viewer.applyAll();
         afterLoad(false);
       }
-      status('');
     }
-  } catch (e) { console.error(e); $('#loadtxt').textContent = 'No se pudo cargar el modelo 3D: ' + e.message; }
+    status(''); window.__atlasLoaded=true; window.dispatchEvent(new Event('atlas-loaded'));
+  } catch(e) {
+    if(signal.aborted||tok!==loadToken)return;
+    console.warn('Carga interrumpida',e);status('Carga incompleta'); $('#loader').hidden=false;
+    const btn=document.createElement('button');btn.className='btn pri';btn.textContent='Reintentar';btn.id='retryPack';btn.onclick=()=>loadModel(sex);
+    $('#loadtxt').replaceChildren('No se pudo cargar el modelo. ',btn);
+  }
 }
 let firstLoad = true;
 function afterLoad(lite) {
@@ -842,7 +846,7 @@ function bindFicha(k, d, body) {
   $('#nbList', body).onclick = () => {
     const L = store.get('lists', {}); const names = Object.keys(L);
     const name = prompt(`Añadir «${d.es}» a una lista.\nEscribe el nombre de una lista${names.length ? ' (existentes: ' + names.join(', ') + ')' : ''}:`, names[0] || 'Repaso');
-    if (!name) return; const nm = name.trim().slice(0, 60); (L[nm] ||= []); if (!L[nm].includes(d.base)) L[nm].push(d.base); store.set('lists', L); toast(`Añadida a «${nm}»`);
+    if (!name) return; const nm = name.trim().slice(0, 60); if (!nm||Object.prototype.hasOwnProperty.call(Object.prototype,nm))return toast('Elige otro nombre'); (L[nm] ||= []); if (!L[nm].includes(d.base)) L[nm].push(d.base); store.set('lists', L); toast(`Añadida a «${nm}»`);
   };
 }
 async function captureShot(k) {
@@ -1325,8 +1329,8 @@ async function renderNotebook(el) {
     <div class="sec"><h4>Favoritos (${F.length})</h4>${F.length ? `<div class="chips">${F.map(chip).join('')}</div>` : '<p class="muted">Marca estructuras con ☆ en su ficha.</p>'}</div>
     <div class="sec"><h4>Listas y colecciones</h4>${Object.keys(L).length ? Object.entries(L).map(([n, bs]) => `<div class="nb-list"><b>${esc(n)}</b> <span class="muted">(${bs.length})</span> <button class="linkish" data-ql="${esc(n)}">Examinarme</button> · <button class="linkish" data-dl="${esc(n)}">Borrar lista</button><div class="chips">${bs.map(chip).join('')}</div></div>`).join('') : '<p class="muted">Crea listas con «+ Lista» en la ficha de una estructura.</p>'}</div>
     <div class="sec"><h4>Apuntes (${Object.keys(N).length})</h4>${Object.keys(N).length ? Object.entries(N).map(([b, t]) => { const k = keyOf(b); return `<div class="nb-note"><button class="linkish" data-k="${k || ''}"><b>${esc(STRUCT[k]?.es || b)}</b></button><p>${esc(t.slice(0, 280))}${t.length > 280 ? '…' : ''}</p></div>`; }).join('') : '<p class="muted">Escribe apuntes en «Mi cuaderno» dentro de la ficha de una estructura.</p>'}</div>
-    <div class="sec"><h4>Capturas (${shots.length})</h4>${shots.length ? `<div class="nb-shots">${shots.map(x => `<figure><img src="${x.img}" alt="${esc(x.title)}"><figcaption>${esc(x.title)}<span><button class="linkish" data-an="${x.id}">Anotar</button> · <button class="linkish" data-sd="${x.id}">Descargar</button> · <button class="linkish" data-sx="${x.id}">Borrar</button></span></figcaption></figure>`).join('')}</div>` : '<p class="muted">Usa «Captura» en la ficha de una estructura.</p>'}</div>
-    <div class="sec"><h4>Historial reciente</h4>${H.length ? `<div class="chips">${H.slice(0, 30).map(h => STRUCT[h.k] ? `<button class="chip" data-k="${h.k}">${esc(STRUCT[h.k].es)}</button>` : '').join('')}</div>` : '<p class="muted">Aún no has abierto ninguna ficha.</p>'}</div>
+    <div class="sec"><h4>Capturas (${shots.length})</h4>${shots.length ? `<div class="nb-shots">${shots.map(x => `<figure><img src="${esc(x.img)}" alt="${esc(x.title)}"><figcaption>${esc(x.title)}<span><button class="linkish" data-an="${esc(x.id)}">Anotar</button> · <button class="linkish" data-sd="${esc(x.id)}">Descargar</button> · <button class="linkish" data-sx="${esc(x.id)}">Borrar</button></span></figcaption></figure>`).join('')}</div>` : '<p class="muted">Usa «Captura» en la ficha de una estructura.</p>'}</div>
+    <div class="sec"><h4>Historial reciente</h4>${H.length ? `<div class="chips">${H.slice(0, 30).map(h => STRUCT[h.k] ? `<button class="chip" data-k="${esc(h.k)}">${esc(STRUCT[h.k].es)}</button>` : '').join('')}</div>` : '<p class="muted">Aún no has abierto ninguna ficha.</p>'}</div>
     <div class="sec"><h4>Privacidad</h4><p class="muted" style="font-size:12.5px">El atlas no envía tus datos a ningún servidor ni usa rastreadores. </p><div class="actions"><button class="btn" id="wipe" style="color:var(--bad)">Borrar todos mis datos locales…</button></div></div>`;
   $$('[data-k]', el).forEach(b => b.dataset.k && (b.onclick = () => select(b.dataset.k, { from: 'list' })));
   $$('[data-ql]', el).forEach(b => b.onclick = () => { S.study = 'quiz'; S.quiz = null; startQuiz({ type: 'mixed', scope: 'list:' + b.dataset.ql, n: 10 }); });
@@ -1334,19 +1338,19 @@ async function renderNotebook(el) {
   $$('[data-an]', el).forEach(b => b.onclick = () => annotateShot(b.dataset.an));
   $$('[data-sd]', el).forEach(b => b.onclick = async () => { const x = shots.find(y => y.id === b.dataset.sd); const blob = await (await fetch(x.img)).blob(); download((x.title || 'captura').replace(/[^\w\-áéíóúñ ]/gi, '').trim() + '.jpg', blob, 'image/jpeg'); });
   $$('[data-sx]', el).forEach(b => b.onclick = async () => { await shotDel(b.dataset.sx); renderNotebook(el); });
-  $('#bkExp', el).onclick = async () => { const bk = await makeBackup(); download(`atlas-anatomico-copia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(bk), 'application/json'); toast('Copia de seguridad exportada'); };
+  $('#bkExp', el).onclick = async () => { let bk;try{bk=await makeBackup()}catch(e){console.warn(e);toast('No se pudieron leer todos los datos. Se canceló la exportación.');return} download(`atlas-anatomico-copia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(bk), 'application/json'); toast('Copia de seguridad exportada'); };
   $('#bkImp', el).onchange = async e => {
     const f = e.target.files[0]; if (!f) return; const msg = $('#bkMsg', el);
     if (f.size > 60e6) { msg.innerHTML = '<div class="disclaimer">El archivo es demasiado grande.</div>'; return; }
     let obj; try { obj = JSON.parse(await f.text()); } catch { msg.innerHTML = '<div class="disclaimer">El archivo no es un JSON válido.</div>'; return; }
     const v = validateBackup(obj);
     if (!v.ok) { msg.innerHTML = `<div class="disclaimer"><span><b>No se importó.</b> ${v.errors.slice(0, 4).map(esc).join(' ')}</span></div>`; return; }
-    if (!confirm(`Se reemplazarán tus datos actuales por la copia: ${Object.entries(v.summary).map(([k, n]) => n + ' ' + k).join(', ')}. ¿Continuar?`)) return;
-    await restoreBackup(obj); msg.innerHTML = '<p class="muted">Copia importada. Recargando…</p>'; setTimeout(() => location.reload(), 1600); // margen para que el navegador escriba localStorage en disco antes de recargar (con 700 ms se perdía a veces en Chromium)
+    if (!confirm(`Se actualizarán los apartados incluidos. Se conservarán las demás capturas. Tutor: ${obj.data.ai?.url || 'sin dirección importada'}. Contenido: ${Object.entries(v.summary).map(([k, n]) => n + ' ' + k).join(', ')}. ¿Continuar?`)) return;
+    try { await restoreBackup(obj); } catch(e) { console.warn(e);msg.textContent='No se importó. Revisa las capturas y el espacio disponible.';return; } msg.innerHTML = '<p class="muted">Copia importada. Recargando…</p>'; setTimeout(() => location.reload(), 1600); // margen para que el navegador escriba localStorage en disco antes de recargar (con 700 ms se perdía a veces en Chromium)
   };
   $('#exAnki', el).onclick = () => {
     const bases = new Set([...Object.keys(fc).map(x => x.slice(2)), ...F, ...Object.values(L).flat()]);
-    const rows = [...bases].map(b => { const k = keyOf(b); if (!k) return null; const d = info(k); const back = [d.la && `<i>${d.la}</i>`, d.en, ...((d.hy || []).map(([h, t]) => `<b>${h}:</b> ${t}`)), !d.detail && d.fn ? `<b>Función:</b> ${first(d.fn, 2)}` : '', N[b] ? `<b>Mis apuntes:</b> ${N[b]}` : ''].filter(Boolean).join('<br>');
+    const rows = [...bases].map(b => { const k = keyOf(b); if (!k) return null; const d = info(k); const back = [d.la && `<i>${d.la}</i>`, d.en, ...((d.hy || []).map(([h, t]) => `<b>${h}:</b> ${t}`)), !d.detail && d.fn ? `<b>Función:</b> ${first(d.fn, 2)}` : '', N[b] ? `<b>Mis apuntes:</b> ${esc(N[b])}` : ''].filter(Boolean).join('<br>');
       return { front: d.es, back, tags: ['atlas3d', SYS[d.sys]?.name.replace(/\s+/g, '_')].join(' ') }; }).filter(Boolean);
     if (!rows.length) return toast('Añade flashcards, favoritos o listas primero');
     download('atlas-anatomico-flashcards-anki.csv', ankiCSV(rows), 'text/csv'); toast(`${rows.length} tarjetas exportadas`);
@@ -1408,7 +1412,7 @@ let wasMobile = isMobile(); window.addEventListener('resize', () => { const m = 
 // así funciona igual desde el artefacto publicado que desde el archivo local.
 function offlineHTML() {
   const css = [...document.querySelectorAll('style')].map(x => x.textContent).find(t => t.includes('--accent')) || '';
-  const glbs = [...document.querySelectorAll('script[id^="glb-"]')].map(x => `<script type="text/plain" id="${x.id}">${x.textContent.trim()}</` + 'script>').join('\n');
+  const glbs = [...document.querySelectorAll('script[id^="glb-"]')].map(x => `<script type="text/plain" id="${esc(x.id)}">${x.textContent.trim()}</` + 'script>').join('\n');
   const js = [...document.querySelectorAll('script:not([type]),script[type="text/javascript"]')].map(x => x.textContent).find(t => t.includes('atlas3d.')) || '';
   if (!css || !js || glbs.length < 1e6) return null;
   const credit = '<!-- Atlas Anatómico 3D. Modelos: BodyParts3D © DBCLS (CC BY 4.0); HRA 3D Reference Organs, HuBMAP (CC BY 4.0); MakeHuman (CC0); open-anatomy-3d (CC BY 4.0); Z-Anatomy (CC BY-SA 4.0). Three.js, meshoptimizer, fflate: MIT. -->';
@@ -1474,6 +1478,8 @@ const REGION_DEF = [
   ['cabeza', 'Cabeza y cuello'], ['torax', 'Tórax'], ['abdomen', 'Abdomen'], ['pelvis', 'Pelvis y periné'],
   ['espalda', 'Espalda y columna'], ['msup', 'Miembros superiores'], ['minf', 'Miembros inferiores'], ['todo', 'Cuerpo completo'],
 ];
+setCatalog(STRUCT,DIS,SYS,REGION_DEF);
+applyPendingRestore().catch(e=>{console.warn('Restauración pendiente',e);toast('Comprueba el almacenamiento del navegador.')});
 const BACK_RE = /spine|vertebr|spinal|sacr|cocc|intervertebral|trapez|latissimus|rhomboid|erector|iliocostal|longissim|spinalis|semispinal|multifid|rotatores|interspinal|intertransvers|levatores costarum|serratus posterior|splenius|thoracolumbar|back_muscles|suboccipital|nuchal|supraspinous|interspinous|flav|posterior longitudinal/i;
 function computeRegions() {
   const box = k => { const s = viewer.S.get(k); return s?.mesh ? s.mesh.geometry.boundingBox : null; };
@@ -1616,4 +1622,4 @@ function welcome() {
   $('#wgo', w).onclick = close; w.addEventListener('click', e => { if (e.target === w) close(); }); $('#wgo', w).focus();
 }
 renderLeft();
-loadModel(S.sex).then(() => { syncLayerbar(); welcome(); });
+loadModel(S.sex).then(()=>{syncLayerbar();if(!viewer.isNull&&!window.__atlasLoaded)return;welcome()});

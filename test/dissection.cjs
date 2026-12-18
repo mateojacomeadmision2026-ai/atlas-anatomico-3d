@@ -68,4 +68,5 @@ const results = []; const ok = (name, pass, detail) => { results.push({ name, pa
   await b.close();
   fs.writeFileSync(path.join(OUT, `results-dissection-${mobile ? 'movil' : 'escritorio'}.json`), JSON.stringify(results, null, 1));
   console.log(`\n${results.filter(r => r.pass).length}/${results.length} pruebas superadas`);
+  if(!results.every(r=>r.pass))process.exitCode=1;
 })().catch(e => { console.log('ERROR', e.message); process.exit(1); });

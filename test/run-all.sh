@@ -4,8 +4,19 @@
 set -u
 cd "$(dirname "$0")/.."
 OUT=test-results; mkdir -p "$OUT"
-run() { local name=$1; shift; echo "== $name"; local t0=$(date +%s); "$@" > "$OUT/$name.log" 2>&1; local rc=$?; echo "   código $rc · $(( $(date +%s) - t0 )) s"; tail -n 1 "$OUT/$name.log"; }
-python3 tools/audit_laterality.py --json "$OUT/laterality.json" > "$OUT/laterality.log" 2>&1; echo "== lateralidad (datos)"; head -n 4 "$OUT/laterality.log"
+failed=0; total=0
+run() {
+  local name=$1 rc t0=$SECONDS
+  shift
+  echo "== $name"
+  "$@" > "$OUT/$name.log" 2>&1
+  rc=$?
+  total=$((total+1))
+  if ((rc)); then failed=$((failed+1)); tail -n 10 "$OUT/$name.log"; fi
+  echo "$name · código $rc · $((SECONDS-t0)) s"
+}
+run lateralidad python3 tools/audit_laterality.py --json "$OUT/laterality.json"
+run integridad node --test test/*.test.mjs
 run auditoria node test/audit.cjs "$OUT/results-audit.json"
 run diseccion-escritorio node test/dissection.cjs "$OUT"
 run diseccion-movil node test/dissection.cjs "$OUT" mobile
@@ -20,3 +31,5 @@ run exploracion-escritorio node test/explore.cjs
 run exploracion-movil node test/explore.cjs mobile
 run oclusion-ambiental node test/ao.cjs
 run modelo-femenino node test/female-visual.cjs
+echo "Resumen · $((total-failed))/$total superadas · $failed fallidas"
+exit "$((failed>0))"

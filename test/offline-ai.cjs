@@ -78,5 +78,5 @@ const full = p => p.waitForFunction(() => window.atlas && atlas.viewer.detailLoa
   await c4.close(); await b.close();
   fs.writeFileSync(path.join(OUT, 'results-offline-ai.json'), JSON.stringify(results, null, 1));
   console.log(`\n${results.filter(r => r.pass).length}/${results.length} pruebas superadas`);
-  process.exit(0);
+  process.exit(results.every(r=>r.pass)?0:1);
 })().catch(e => { console.log('ERROR', e.message); process.exit(1); });

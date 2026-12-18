@@ -256,10 +256,14 @@ export class Viewer {
     } catch (e) { console.warn('Oclusión ambiental no disponible', e); this._aoFailed = true; this.composer = null; return false; }
   }
   // ---------- carga ----------
-  async load(sex, quality, b64) {
-    this.sex = sex; this.quality = quality;
+  cancelLoad(){
+    this._detailTok=(this._detailTok||0)+1;this.detailLoaded=false;this._workerCancel?.();
+  }
+  async load(sex, quality, b64, signal) {
+    if(signal?.aborted)return;
     await meshReady();
     const parts = decodeBytes(await unpackAsync(b64));
+    if(signal?.aborted)return;this.sex=sex;this.quality=quality;
     // limpiar
     for (const s of this.S.values()) { s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
     this._clearBatches();
@@ -620,7 +624,7 @@ export class Viewer {
   // ---------- modelo detallado (BodyParts3D pieza a pieza) ----------
   async loadDetail(packs, isGroupKeep, onProgress) {
     if (typeof packs === 'string') packs = [{ b64: packs }];
-    await meshReady();
+    const serial=this._detailTok;await meshReady();if(this._detailTok!==serial)return false;
     const lod = this.profile === 'ligero'; this.lodActive = lod; let nLod = 0;
     const tok = (this._detailTok = (this._detailTok || 0) + 1);
     this._clearBatches();
@@ -629,6 +633,7 @@ export class Viewer {
     this.groups = new Map();
     let done = 0, t0 = performance.now();
     for (const pk of packs) for (const part of pk.b64 ? decodeBytes(await unpackAsync(pk.b64)) : []) {
+      if(tok!==this._detailTok)return false;
       // cede el hilo principal cada ~12 ms para que la página siga respondiendo
       if (performance.now() - t0 > 12) { onProgress?.(done); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); if (tok !== this._detailTok) return false; }
       done++;

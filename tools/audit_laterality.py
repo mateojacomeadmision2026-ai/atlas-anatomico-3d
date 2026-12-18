@@ -4,7 +4,7 @@
 import os
 import json, gzip, struct, re, sys
 import numpy as np
-A = '/home/user/atlas' if len(sys.argv) < 3 or sys.argv[1] != '--root' else sys.argv[2]
+A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if len(sys.argv) < 3 or sys.argv[1] != '--root' else sys.argv[2]
 
 def decode_pack(path):
     u8 = gzip.decompress(open(path, 'rb').read())

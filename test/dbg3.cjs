@@ -35,5 +35,5 @@ const OUT = process.argv[2]; const mobile = process.argv[3] === 'mobile';
   await p.click('#sexF'); await p.waitForFunction(() => atlas.viewer.sex === 'female' && atlas.viewer.detailLoaded && !document.querySelector('#status').textContent, null, { timeout: 180000 });
   console.log('female S =', await p.evaluate(() => atlas.viewer.S.size)); await shot('10-mujer');
   console.log('ERRORS:', errs.join('\n') || 'none');
-  await b.close();
+  if(errs.length)process.exitCode=1;await b.close();
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
