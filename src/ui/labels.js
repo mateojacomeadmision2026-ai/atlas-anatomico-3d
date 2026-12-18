@@ -1,0 +1,49 @@
+// Una sola intersección frontal decide la visibilidad. Las piezas que rodean
+// el ancla pueden ocluirla, incluso cuando la seleccionada es un conjunto.
+export function drawLabels(v){
+ const st=v.state,ov=v.overlay,w=v.host.clientWidth,h=v.host.clientHeight;
+ const mode=v.labelMode||'essential';
+ if(!st.labels||['off','exam'].includes(mode)||v.exam||v._lowRes){ov.replaceChildren();v._labStale=true;return}
+ v._labStale=false;
+ const {l=0,r=0}=v.insets||{},mid=(w+l-r)/2,usable=w-l-r,small=usable<620;
+ const distance=v.camera.position.distanceTo(v.controls.target);
+ const max=Math.min(mode==='extended'?14:10,(small?4:6)+(distance<1.8?3:0)+(mode==='extended'?4:0));
+ const side=small?6:18,width=Math.min(small?108:192,usable*.31);
+ if(width<65||h<150){ov.replaceChildren();return}
+ const nodes=[],buttons=document.createDocumentFragment();
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width',w);svg.setAttribute('height',h);
+ const candidates=mode==='selected'?[st.selected]:(v.labelKeys||[]);
+ const occluders=(v.pickables||[]).filter(m=>v.S.get(m.userData.key)?.op>=.5);
+ let tests=0;
+ for(const k of candidates){
+  if(nodes.length>=max||tests>=40)break;
+  let s=v.S.get(k);if(!s)continue;
+  const members=s.replaced?v.members(k):[k];
+  if(s.replaced)s=members.map(x=>v.S.get(x)).filter(x=>x?.vis).sort((a,b)=>b.radius-a.radius)[0];
+  if(!s?.vis)continue;
+  const pt=s.anchor.clone().add(s.mesh.position),p=pt.clone().project(v.camera);
+  if(Math.abs(p.z)>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
+  const x=(p.x+1)*w/2,y=(1-p.y)*h/2,left=x<mid;
+  if(x<l+side||x>w-r-side||y<12||y>h-12)continue;
+  if(v.clipPlanes.length&&v.clipPlane.distanceToPoint(pt)<0)continue;
+  const dir=pt.sub(v.camera.position),dist=dir.length();
+  tests++;v.raycaster.set(v.camera.position,dir.normalize());v.raycaster.far=dist+.002;
+  const hit=v.raycaster.intersectObjects(occluders,false).find(o=>!v.clipPlanes.length||v.clipPlane.distanceToPoint(o.point)>=0);
+  v.raycaster.far=Infinity;
+  if(hit&&!members.includes(hit.object.userData.key))continue;
+  if(!hit&&s.op<.5&&k!==st.selected)continue;
+  const room=(left?x-l:w-r-x)-side-14,limit=Math.min(room,width);
+  if(limit<60)continue;
+  const ly=[0,-34,34,-68,68].map(d=>d+y).find(t=>t>=25&&t<h-22&&!nodes.some(n=>n.left===left&&Math.abs(t-n.ly)<33));
+  if(ly===undefined)continue;
+  const lx=left?Math.max(l+side+limit,x-88):Math.min(w-r-side-limit,x+88);
+  const cls=k===st.selected?' sel':'';
+  const btn=document.createElement('button');
+  btn.className='lab '+(left?'l':'r')+cls;btn.dataset.k=k;btn.title=btn.textContent=v.meta(k)?.name||k;
+  Object.assign(btn.style,{top:ly+'px',maxWidth:limit+'px',[left?'right':'left']:(left?w-lx:lx)+'px'});
+  buttons.append(btn);
+  nodes.push({left,ly,x,y,lx,cls});
+ }
+ svg.innerHTML=nodes.map(({x,y,lx,ly,cls})=>`<path class="ll${cls}" d="M${x} ${y} L${(x+lx)/2} ${ly} H${lx}"/><circle class="ld${cls}" cx="${x}" cy="${y}" r="2.8"/>`).join('');
+ ov.replaceChildren(svg,buttons);
+}

@@ -6,3 +6,4 @@
 4. Códec compartido, worker transferible con alternativa, índices de detalle adaptables y lotes estáticos. La primera serie con carga concurrente registró 75 llamadas, 1 textura y 4,9 ms de envío P50. No usar sus FPS para comparar. Siguiente paso, recuperar geometría original verificable.
 5. Se contrastaron 3368 fuentes y se recuperaron 119 mallas. Auditoría de lateralidad 2700 piezas, 0 inversiones detectadas. Atribuciones y herramientas en assets y tools. Siguiente etapa, tejidos e iluminación.
 6. Clasificación y paleta tisular, luz de estudio y detalle de fibras. Prueba de tejidos aprobada. Próxima etapa, entrada de puntero y encuadre.
+7–8. Gestos, cámara orbital, selección de grupos, oclusión y modos de etiquetas. Prueba de arbitraje aprobada. Cuaderno verificado tras recarga, 12/12. Próximo paso, distribución adaptable.

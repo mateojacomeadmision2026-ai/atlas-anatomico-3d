@@ -368,6 +368,9 @@ if (isMobile()) S.leftOpen = false;
 // ---------------------------------------------------------------- visor
 const viewerOpts = {
   meta: k => { const s = STRUCT[k]; return s && { sys: s.sys, layer: s.layer, col: s.col, op: s.op, name: shortName(s), group: s.group, zo: s.zo, kind: s.kind, en: s.en }; },
+  orientation:route=>{const text=$('#orientation span');if(text)text.textContent=route},
+  onDouble:hit=>{if(!S.quiz&&S.mode!=='games'&&!S.erase)viewer.focus(hit.key,{tight:true,keepDir:true})},
+  onContextPick:(hit,e)=>{if(!S.quiz&&S.mode!=='games'){S.rightTab='ficha';select(hit.key,{from:'3d'});}},
   onPick: (hit, e) => onPick(hit, e), accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#17705f',
   light: S.light,
 };
@@ -378,6 +381,8 @@ catch (e) { console.warn('WebGL no disponible', e); viewer = new NullViewer(STRU
 window.atlas = { viewer, S, STRUCT, studyUniverse: () => studyUniverse(), select: (k, o) => select(k, o) };
 for (const sy of SYSTEMS) viewer.state.sysOn[sy.id] = !['art', 'emb'].includes(sy.id);
 viewer.state.peel = 1;
+viewer.labelMode=store.get('labelMode','essential');
+viewer.setLabels(!['exam','off'].includes(viewer.labelMode));
 $('#labels').addEventListener('click', e => { const b = e.target.closest('.lab'); if (b) select(b.dataset.k, { from: 'label' }); });
 
 // Modelos: incrustados en el HTML (versión de un solo archivo) o, en la versión web (GitHub Pages / PWA), archivos binarios
@@ -446,11 +451,13 @@ function refreshLabels() {
   else if (st.highlight) keys = [...st.highlight.keys].filter(k => viewer.S.get(k)?.vis).sort((a, b) => viewer.S.get(b).radius - viewer.S.get(a).radius).slice(0, 8);
   else {
     const vis = [...viewer.S.values()].filter(s => s.vis && s.op >= 0.5 && s.key !== 'skin' && !s.key.startsWith('preg_amnion'));
-    vis.sort((a, b) => b.radius - a.radius);
+    const sys=st.peel<.5?'teg':st.peel<1.6?'mus':st.peel<2.5?'esq':null;
+    const rank=s=>Number(s.sys===sys)*10+Number(/deltoid|pectoralis major|biceps brachii|sartorius|tibialis anterior|rectus abdominis|frontalis|trapezius|gluteus maximus|gastrocnemius/i.test(STRUCT[s.key]?.en))*2+s.radius;
+    vis.sort((a,b)=>rank(b)-rank(a));
     keys = vis.map(s => s.key);
   }
   if (S.selected) keys = [S.selected, ...keys.filter(k => k !== S.selected)];
-  viewer.setLabelKeys(keys.slice(0, 18));
+  viewer.setLabelKeys(keys.slice(0, 300));
 }
 const apply = (fn) => { pushHist(); fn(); refreshLabels(); };
 
@@ -466,7 +473,7 @@ function reveal(key) {
   const s = viewer.S.get(key); if (!s) return;
   const st = viewer.state;
   if (st.sysOn[s.sys] === false) viewer.setSystem(s.sys, true);
-  st.hidden.delete(key);
+  st.hidden.delete(key);for(const member of viewer.members(key))st.hidden.delete(member);
   if (st.isolate && !st.isolate.has(key)) st.isolate = null;
   const want = s.layer >= 3 ? Math.max(st.peel, 2.8) : s.layer;
   if (s.layer < 3 ? st.peel > s.layer + 0.4 || st.peel < s.layer - 0.01 : st.peel < 2.6) viewer.setPeel(want);
@@ -575,7 +582,14 @@ $$('#tools .iconbtn').forEach(b => b.onclick = () => {
   if (t === 'panel') { if (S.leftOpen && !$('#left').hidden) closeLeft(); else { S.mode = 'explore'; S.leftOpen = true; renderLeft(); } updateNav?.(); return; }
   if (t === 'zin') viewer.zoom(0.75); else if (t === 'zout') viewer.zoom(1.33);
   else if (t === 'reset') { pushHist(); resetAll(); }
-  else if (t === 'labels') { const on = !viewer.state.labels; viewer.setLabels(on); b.setAttribute('aria-pressed', on); }
+  else if(t==='labels'){
+    if(viewer.exam)return toast('Etiquetas bloqueadas durante el examen');
+    togglePop('labels');if(S.pop!=='labels')return;
+    const p=$('#pop');
+    const modes={off:'Sin etiquetas',selected:'Solo selección',essential:'Esenciales',extended:'Ampliadas',exam:'Examen · ocultas'};
+    p.innerHTML='<h3>Etiquetas</h3><div class="chips">'+Object.entries(modes).map(([key,name])=>`<button class="chip" data-lab="${key}" aria-pressed="${viewer.labelMode===key}">${name}</button>`).join('')+'</div>';
+    $$('[data-lab]',p).forEach(x=>x.onclick=()=>{const mode=x.dataset.lab;viewer.labelMode=mode;store.set('labelMode',mode);viewer.setLabels(!['off','exam'].includes(mode));b.setAttribute('aria-pressed',viewer.state.labels);closePop();refreshLabels()});
+  }
   else if (t === 'reset') { }
   else togglePop(t);
 });
@@ -611,7 +625,7 @@ function togglePop(t) {
   }
 }
 function resetAll() {
-  viewer.state.spot = null; viewer.resetView(); viewer.setClip(null); viewer.setExplode(0); viewer.state.peel = 1;
+  S.erase=false;S.multiMode=false;S.multi.clear();renderMulti();viewer.state.spot = null; viewer.resetView(); viewer.setClip(null); viewer.setExplode(0); viewer.state.peel = 1;
   for (const sy of SYSTEMS) viewer.state.sysOn[sy.id] = !['art', 'emb'].includes(sy.id); viewer.state.sysOpacity = {};
   viewer.state.pregnancy.on = false; S.disease = null; viewer.applyAll(); viewer.view('anterior');
   $$('#tools [data-t]').forEach(b => b.dataset.t !== 'labels' && b.setAttribute('aria-pressed', false)); closePop();
@@ -620,6 +634,10 @@ function resetAll() {
 
 // ---------------------------------------------------------------- panel izquierdo
 function updateInsets() {
+  const panel=[$('#right'),$('#left')].find(e=>!e.hidden);
+  const bottom=panel&&isMobile()?panel.offsetHeight:0;
+  $('#main').style.setProperty('--sheet',bottom+'px');
+  $('#main').classList.toggle('sheetOpen',bottom>0);
   if (isMobile()) return viewer.setInsets(0, 0);
   const vp = $('#viewport').getBoundingClientRect(); const l = $('#left'), r = $('#right');
   const li = l.hidden ? 0 : l.getBoundingClientRect().right - vp.left; const ri = r.hidden ? 0 : vp.right - r.getBoundingClientRect().left;
@@ -628,6 +646,8 @@ function updateInsets() {
 new MutationObserver(() => updateInsets()).observe(document.getElementById('left'), { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(() => updateInsets()).observe(document.getElementById('right'), { attributes: true, attributeFilter: ['hidden'] });
 window.addEventListener('resize', () => updateInsets());
+const panelObserver=new ResizeObserver(updateInsets);
+for(const el of [$('#left'),$('#right')])panelObserver.observe(el);
 function renderLeftIfLayers() { if (S.mode === 'explore' && S.leftTab === 'layers' && S.leftOpen) renderLeft(); }
 function renderLeft() {
   const L = $('#left'); updateNav();
@@ -750,7 +770,7 @@ function renderRight() {
 }
 function renderStructCard(R, grip) {
   const k = S.selected; const d = info(k); const sy = SYS[d.sys]; const st = viewer.state;
-  const iso = st.isolate && st.isolate.size === 1 && st.isolate.has(k);
+  const members=viewer.members(k);const iso=st.isolate&&members.length===st.isolate.size&&members.every(m=>st.isolate.has(m));
   R.innerHTML = `${grip}<div class="dhead" style="align-items:flex-start"><div class="card-head" style="flex:1;min-width:0">
       <span class="eyebrow">${esc(sy.name)}${d.reg ? ' · ' + esc(d.reg) : ''}</span><h2>${esc(d.es)}</h2><div class="latin">${esc(d.la)}</div><div class="en">${esc(d.en)}</div></div>
       <button class="iconbtn" style="width:30px;height:30px" id="rclose" aria-label="Cerrar ficha">${I.x}</button></div>
@@ -779,11 +799,11 @@ function renderStructCard(R, grip) {
     bindFicha(k, d, body);
     $('#aFocus', body).onclick = () => { reveal(k); viewer.focus(k); };
     $('#aParent', body) && ($('#aParent', body).onclick = () => { const keys = viewer.groups?.get(d.group) || []; apply(() => viewer.isolate(keys)); viewer.focusKeys(keys); toast(`Aislado: ${d.parent.es} (${keys.length} piezas)`); });
-    $('#aIso', body).onclick = () => { apply(() => viewer.isolate(iso ? null : [k])); if (!iso) viewer.focus(k); renderRight(); };
+    $('#aIso', body).onclick = () => { apply(() => viewer.isolate(iso ? null : members)); if (!iso) viewer.focus(k); renderRight(); };
     $('#aCtx', body) && ($('#aCtx', body).onclick = () => { apply(() => viewer.spotlight(null)); renderRight(); });
     $('#aSpot', body) && ($('#aSpot', body).onclick = () => { reveal(k); apply(() => viewer.spotlight(k)); renderRight(); });
-    $('#aHide', body).onclick = () => { apply(() => viewer.setHidden(k, true)); toast('Oculta. Recupérala en Estructuras o con Restablecer.'); };
-    $('#aOp', body).oninput = e => apply(() => viewer.setOpacity(k, +e.target.value >= 1 ? null : +e.target.value));
+    $('#aHide', body).onclick = () => { apply(()=>{for(const m of members)viewer.state.hidden.add(m);viewer.applyAll()}); toast('Oculta. Recupérala en Estructuras o con Restablecer.'); };
+    $('#aOp', body).oninput = e => apply(()=>{for(const m of members)if(+e.target.value>=1)delete st.opacity[m];else st.opacity[m]=+e.target.value;viewer.applyAll()});
     $('#aCol', body).oninput = e => viewer.setColor(k, e.target.value);
     $('#aColR', body).onclick = () => { viewer.setColor(k, null); $('#aCol', body).value = d.col; };
     $$('[data-dis]', body).forEach(b => b.onclick = () => openDisease(b.dataset.dis));
@@ -1588,7 +1608,7 @@ $$('#layerbar button').forEach(b => b.onclick = () => {
   pushHist(); const v = +b.dataset.peel; const st = viewer.state;
   // un toque = ver esa capa (se reactivan los sistemas por si se habían apagado)
   if (v === 0) for (const s of SYSTEMS) if (s.id !== 'emb' && s.id !== 'art') st.sysOn[s.id] = true;
-  viewer.setPeel(v); hideHint(); if (!isMobile() && S.leftOpen && S.leftTab === 'layers') renderLeft();
+  viewer.setPeel(v);refreshLabels(); hideHint(); if (!isMobile() && S.leftOpen && S.leftTab === 'layers') renderLeft();
 });
 { const aa = viewer.applyAll.bind(viewer); viewer.applyAll = (...a) => { aa(...a); syncLayerbar(); }; }
 function hideHint() { const h = $('#hint'); if (h && !h.hidden) { h.style.transition = 'opacity .3s'; h.style.opacity = 0; setTimeout(() => { h.hidden = true; }, 300); } store.set('hinted', true); }

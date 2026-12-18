@@ -1,3 +1,5 @@
+import {drawLabels} from './ui/labels.js';
+import {gestures} from './interaction/gestures.js';
 import {Scale} from './renderer/performance.js';
 // Motor 3D del atlas: carga de modelos, capas, selección, cortes, explosión,
 // etiquetas, lesiones y embarazo. Three.js r170.
@@ -73,12 +75,12 @@ export class Viewer {
     this.camera.position.set(0, 1.0, 3.6);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(0, 0.95, 0);
-    this.controls.enableDamping = true; this.controls.dampingFactor = 0.12;
-    this.controls.minDistance = 0.12; this.controls.maxDistance = 7;
+    this.controls.enableDamping = true; this.controls.dampingFactor = 0.21;
+    this.controls.minDistance = 0.06; this.controls.maxDistance = 7;
     this.controls.screenSpacePanning = true;
     this.controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.addEventListener('change', () => this.dirty());
-    this.controls.addEventListener('start', () => { this.controls._interacting = true; this._anim = null; }); // tocar el modelo interrumpe el centrado animado
+    this.controls.addEventListener('start', () => { this.fullBody=false;this.controls._interacting = true; this._anim = null; this.dirty(); }); // tocar el modelo interrumpe el centrado animado
     this.controls.addEventListener('end', () => { this.controls._interacting = false; this.dirty(); });
     const hemi = new THREE.HemisphereLight(0xfff5ed, 0x828fa5, 1.36); this.scene.add(hemi);
     this.key = new THREE.DirectionalLight(0xfff3e6, 1.85); this.key.position.set(-1.9, 2.45, 2.25); this.scene.add(this.key);
@@ -171,12 +173,16 @@ export class Viewer {
   }
   resize() {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1;
-    this.renderer.setSize(w, h, false); this.camera.aspect = w / h;
+    if(this._width!==w||this._height!==h){this.renderer.setSize(w,h,false);this._width=w;this._height=h}
+    this.camera.aspect = w / h;
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     const ins = this.insets || { l: 0, r: 0 };
     const dx = (ins.r - ins.l) / 2;
     if (Math.abs(dx) > 1) this.camera.setViewOffset(w, h, dx, 0, w, h); else this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix(); this.dirty();
+    if(this.fullBody&&!this._anim&&this.S.size){
+      const t=this.controls.target;this.camera.position.sub(t).setLength(this.fitDistance()).add(t);
+    }
+    this.camera.updateProjectionMatrix();this.dirty();
   }
   setInsets(l, r) { const o = this.insets || {}; if (o.l === l && o.r === r) return; this.insets = { l, r }; this.resize(); }
 
@@ -390,7 +396,7 @@ export class Viewer {
   }
   isolate(keys) { this.state.isolate = keys && keys.length ? new Set(keys) : null; this.applyAll(); }
   resetView() {
-    const st = this.state; st.hidden.clear(); st.opacity = {}; st.color = {}; st.isolate = null; st.highlight = null;
+    const st = this.state; st.hidden.clear(); st.opacity = {}; st.color = {}; st.isolate = null;st.region=null;st.detailOnly=false;st.multi.clear(); st.highlight = null;
     this.clearLesions(); this.applyAll();
   }
   select(key) {
@@ -484,40 +490,36 @@ export class Viewer {
     if (dir.z < 0.2) dir.set(0.15, 0.1, 1).normalize();
     this._animateTo(c, c.clone().add(dir.multiplyScalar(dist)));
   }
+  fitDistance(){
+    const size=this.bodyBox().getSize(V()),ins=this.insets||{l:0,r:0};
+    const available=Math.max(.2,(this.host.clientWidth-ins.l-ins.r-32)/this.host.clientHeight);
+    return Math.min(7,Math.max(size.y,size.x/available)*.54/Math.tan(this.camera.fov*Math.PI/360));
+  }
   view(preset) {
     const b = this.bodyBox(); const c = b.getCenter(V()); const h = b.max.y - b.min.y;
-    const d = h * 1.9;
+    const d = this.fitDistance();
     const P = { anterior: V(0, 0.05, 1), posterior: V(0, 0.05, -1), izquierda: V(1, 0.05, 0), derecha: V(-1, 0.05, 0), superior: V(0, 1, 0.02), inferior: V(0, -1, 0.02) }[preset] || V(0, 0.05, 1);
-    this._animateTo(c, c.clone().add(P.normalize().multiplyScalar(d)));
+    this._animateTo(c, c.clone().add(P.normalize().multiplyScalar(d)));this.fullBody=true;
   }
   zoom(f) { const t = this.controls.target, p = this.camera.position; const d = p.clone().sub(t).multiplyScalar(f); this._animateTo(t.clone(), t.clone().add(d), 250); }
   _animateTo(target, pos, ms) {
+    this.fullBody=false;
     const t0 = performance.now(), ft = this.controls.target.clone(), fp = this.camera.position.clone();
     // duración según el recorrido (450–900 ms) y trayectoria en órbita: la cámara gira alrededor del objetivo en vez de cruzar el modelo en línea recta
-    const travel = ft.distanceTo(target) + fp.distanceTo(pos); if (ms == null) ms = Math.min(900, 450 + travel * 260); this.animMs = ms; this._animGoal = pos.clone();
+    const travel = ft.distanceTo(target) + fp.distanceTo(pos); if (ms == null) ms = Math.min(560, 280 + travel * 110); if(matchMedia('(prefers-reduced-motion: reduce)').matches)ms=1;this.animMs = ms; this._animGoal = pos.clone();
     const d0 = fp.clone().sub(ft), d1 = pos.clone().sub(target); const r0 = d0.length(), r1 = d1.length(); d0.normalize(); d1.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(d0, d1); const qi = new THREE.Quaternion(); const dir = V();
     this.dirty();this._anim = (now) => {
-      const k = Math.min(1, (now - t0) / ms); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const k = Math.max(0,Math.min(1, (now - t0) / ms)); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       this.controls.target.lerpVectors(ft, target, e);
-      if (d0.dot(d1) > -0.999) { qi.identity().slerp(q, e); dir.copy(d0).applyQuaternion(qi); this.camera.position.copy(this.controls.target).addScaledVector(dir, r0 + (r1 - r0) * e); }
-      else this.camera.position.lerpVectors(fp, pos, e);
+      { qi.identity().slerp(q, e); dir.copy(d0).applyQuaternion(qi); this.camera.position.copy(this.controls.target).addScaledVector(dir, r0 + (r1 - r0) * e); }
+
       if (k >= 1) this._anim = null; this.dirty();
     };
   }
 
   // ---------- selección ----------
-  _setupPointer() {
-    const el = this.renderer.domElement; let down = null;
-    el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-    el.addEventListener('pointerup', e => {
-      if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-      // en pantallas táctiles el dedo cubre ~1 cm: más margen de movimiento y búsqueda alrededor del punto si no hay impacto directo
-      const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
-      if (moved < (touch ? 12 : 6) && performance.now() - down.t < (touch ? 800 : 600)) { const t0 = performance.now(); const hit = this.pickAt(e.clientX, e.clientY, touch ? 16 : 5); this.lastPickMs = performance.now() - t0; this.opts.onPick?.(hit, e); }
-      down = null;
-    });
-  }
+  _setupPointer(){this.detachGestures=gestures(this)}
   // tol: radio en píxeles para estructuras finas (vasos, nervios); se prueba primero el punto exacto y luego anillos alrededor
   pickAt(cx, cy, tol = 0) {
     const h0 = this._pick1(cx, cy); if (h0 || !tol) return h0;
@@ -712,67 +714,7 @@ export class Viewer {
   // ---------- etiquetas ----------
   setLabels(on) { this.state.labels = on; this.overlay.hidden = !on; this.dirty(); }
   setLabelKeys(keys) { this.labelKeys = keys; this._occ = null; this.dirty(); }
-  _drawLabels() {
-    const ov = this.overlay; if (!this.state.labels) return;
-    const w = this.host.clientWidth, h = this.host.clientHeight;
-    const cands = [];
-    const keys = this.labelKeys || [];
-    // la prueba de oclusión (rayo cámara→ancla contra todas las mallas) cuesta ~20 ms: durante el giro se reutiliza
-    // el último resultado y se recalcula al detener la cámara
-    const fast = !!this._lowRes && this._occ; if (!fast) this._occ = new Map(); this._labStale = fast;
-    const occluders = fast ? null : [...this.S.values()].filter(o => o.vis && o.op >= 0.5).map(o => o.mesh);
-    for (const k of keys) {
-      let s = this.S.get(k); if (!s) continue;
-      const set = s.replaced ? new Set(this.members(k)) : new Set([k]);
-      if (s.replaced) { s = [...set].map(m => this.S.get(m)).filter(m => m && m.vis).sort((a, b) => b.radius - a.radius)[0]; }
-      if (!s || !s.vis) continue;
-      const wp = s.anchor.clone().add(s.mesh.position);
-      const p = wp.clone().project(this.camera);
-      if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue;
-      if (this.clipPlanes.length && this.clipPlane.distanceToPoint(wp) < 0) continue;
-      // ¿la tapa otra estructura opaca? (rayo cámara → ancla)
-      let behind;
-      if (fast) { if (!this._occ.has(k)) continue; behind = this._occ.get(k); }
-      else {
-        const dir = wp.clone().sub(this.camera.position); const dist = dir.length(); dir.normalize();
-        this.raycaster.set(this.camera.position, dir); this.raycaster.far = dist - 0.004;
-        const hit = this.raycaster.intersectObjects(occluders, false).find(h => !(this.clipPlanes.length && this.clipPlane.distanceToPoint(h.point) < 0));
-        this.raycaster.far = Infinity;
-        behind = !!(hit && !set.has(hit.object.userData.key));
-        if (behind && k !== this.state.selected) continue;
-        this._occ.set(k, behind);
-      }
-      cands.push({ k, x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, behind });
-    }
-    const narrow = w < 560;
-    const maxN = narrow ? 8 : 16;
-    const ins = this.insets || { l: 0, r: 0 };
-    const x0 = ins.l, x1 = w - ins.r;
-    for (let i = cands.length - 1; i >= 0; i--) if (cands[i].x < x0 + 4 || cands[i].x > x1 - 4) cands.splice(i, 1);
-    cands.splice(maxN);
-    const cx = (x0 + x1) / 2; const L = [], R = [];
-    for (const c of cands) (c.x < cx ? L : R).push(c);
-    const place = (arr, side) => {
-      const gap = narrow ? 30 : 24; const cap = Math.max(1, Math.floor((h - 28) / gap));
-      // si no caben todas en la altura disponible se conservan la seleccionada y las más cercanas al centro (nunca se superponen)
-      if (arr.length > cap) { arr.sort((a, b) => (b.k === this.state.selected) - (a.k === this.state.selected) || Math.abs(a.y - h / 2) - Math.abs(b.y - h / 2)); arr.splice(cap); }
-      arr.sort((a, b) => a.y - b.y); let last = -1e9;
-      for (const c of arr) { c.ly = Math.max(c.y, last + gap); last = c.ly; }
-      const over = last - (h - 14); if (over > 0) { for (const c of arr) c.ly -= over; let top = 14; for (const c of arr) { if (c.ly < top) c.ly = top; top = c.ly + gap; } }
-      const half = (x1 - x0) / 2;
-      for (const c of arr) c.lx = side === 'L' ? (narrow ? x0 + 8 : Math.max(x0 + 12, cx - Math.min(half - 20, 420))) : (narrow ? x1 - 8 : Math.min(x1 - 12, cx + Math.min(half - 20, 420)));
-    };
-    place(L, 'L'); place(R, 'R');
-    let svg = '', html = '';
-    const sel = this.state.selected;
-    for (const c of [...L, ...R]) {
-      const left = c.x < cx; const name = this.meta(c.k)?.name || c.k;
-      const cls = (c.k === sel ? ' sel' : '') + (c.behind ? ' behind' : '');
-      svg += `<polyline class="ll${cls}" points="${c.x.toFixed(1)},${c.y.toFixed(1)} ${(left ? c.lx + 6 : c.lx - 6).toFixed(1)},${c.ly.toFixed(1)} ${c.lx.toFixed(1)},${c.ly.toFixed(1)}"/><circle class="ld${cls}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.6"/>`;
-      html += `<button class="lab${cls} ${left ? 'l' : 'r'}" data-k="${c.k}" style="top:${c.ly.toFixed(1)}px;${left ? 'left' : 'right'}:${(left ? c.lx + 8 : w - c.lx + 8).toFixed(1)}px">${name}</button>`;
-    }
-    ov.innerHTML = `<svg width="${w}" height="${h}">${svg}</svg>${html}`;
-  }
+  _drawLabels(){drawLabels(this)}
 
   // ---------- bucle ----------
   _loop(now) {
@@ -806,6 +748,8 @@ export class Viewer {
     const tr0 = performance.now();
     // la oclusión ambiental se calcula en un único fotograma cuando la cámara se detiene (sin coste mientras se gira o anima)
     const cam = this.camera.position, tg = this.controls.target;
+    const dir=cam.clone().sub(tg).normalize(),route=Math.abs(dir.y)>.78?(dir.y>0?'Superior':'Inferior'):Math.abs(dir.x)>Math.abs(dir.z)?(dir.x>0?'Izquierda':'Derecha'):(dir.z>0?'Anterior':'Posterior');
+    if(this.direction!==route){this.direction=route;this.opts.orientation?.(route)}
     const camSig = cam.x.toFixed(5) + cam.y.toFixed(5) + cam.z.toFixed(5) + tg.x.toFixed(5) + tg.y.toFixed(5) + tg.z.toFixed(5);
     const moving = camSig !== this._camSig || this.controls._interacting || !!this._anim || pulse; this._camSig = camSig;
     this._spotPending = !!st.spot && moving;
@@ -834,7 +778,7 @@ export class Viewer {
     if(this.refreshMonitor&&(!userMove||now-(this.lastMonitor||0)>350)){
       this.lastMonitor=now;this.refreshMonitor();
     }
-    if (this._needs || this._labelTick++ % 4 === 0) this._drawLabels();
+    if(this._needs||this._labStale&&!userMove)this._drawLabels();
     this._needs = false;
   }
   _labelTick = 0;
