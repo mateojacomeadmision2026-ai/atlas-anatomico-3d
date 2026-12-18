@@ -11,7 +11,7 @@
 
 ## Técnicos
 
-- Chromium y WebKit de Linux con renderizado por software. Sin Safari real, GPU física, iPad A16, iPhone A18, Pencil, medida de batería, presión térmica o VRAM. WebKit rechazó dos URL de worker blob al abrir el archivo local y usó el decodificador alternativo. Comprobar también el worker servido por HTTPS en Safari.
+- Chromium y WebKit de Linux con renderizado por software. Sin Safari real, GPU física, iPad A16, iPhone A18, Pencil, medida de batería, presión térmica o VRAM. WebKit emitió dos avisos Cannot load blob al abrir el archivo local. El último decodificador registrado fue Worker. No se aisló la causa de esos dos avisos. La ruta alternativa se probó expresamente en Chromium. Comprobar también el worker servido por HTTPS en Safari.
 - La serie aislada de giro produjo menos FPS en software y aumentó la mediana del intervalo. También aumentaron la resolución interna, las llamadas, los triángulos visibles y el heap inicial. La mejora de tiempo de envío JS y el coste de texturas deben evaluarse por separado. La prioridad pendiente es medir en un dispositivo real antes de cambiar el perfil recomendado.
 - Dos niveles por pieza elegible y carga progresiva global. Sin descarga bajo demanda por vecindario ni validación topológica exhaustiva del LOD. El tamaño de los índices se paga en RAM. El motor todavía realiza trabajo de geometría en el hilo principal.
 - Las capturas no cubren todas las ventanas, temas, combinaciones de paneles ni condiciones de luz. Rótulos muy largos pueden truncarse, las líneas pueden cruzarse y la selección por proximidad requiere evaluación con dedos reales. No hay auditoría completa de VoiceOver, navegación por teclado o contraste WCAG.

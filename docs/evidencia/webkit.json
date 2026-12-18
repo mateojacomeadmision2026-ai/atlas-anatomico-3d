@@ -1,0 +1,20 @@
+{
+  "webkit": "27.2",
+  "errors": [],
+  "console": [
+    "Cannot load blob",
+    "Cannot load blob"
+  ],
+  "ms": 28508,
+  "model": {
+    "count": 3559,
+    "width": 648,
+    "profile": "equilibrado",
+    "decoder": "Worker"
+  },
+  "settings": {
+    "height": 280,
+    "overflow": 0,
+    "diagnostic": true
+  }
+}

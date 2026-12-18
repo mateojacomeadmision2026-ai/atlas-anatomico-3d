@@ -43,3 +43,11 @@ La inspección reveló oclusión de cara y pies en 5.1. En 6.0 se ajustaron el e
 | 1440 × 900 | [![Antes · 1440 × 900](evidencia/antes/vp-1440.webp)](evidencia/antes/vp-1440.webp) | [![Después · 1440 × 900](evidencia/despues/vp-1440.webp)](evidencia/despues/vp-1440.webp) | 6 rótulos y barra completa. |
 | 1920 × 1080 | [![Antes · 1920 × 1080](evidencia/antes/vp-1920.webp)](evidencia/antes/vp-1920.webp) | [![Después · 1920 × 1080](evidencia/despues/vp-1920.webp)](evidencia/despues/vp-1920.webp) | 6 rótulos y barra completa. |
 | WebKit · 393 × 852 | [![Antes · WebKit · 393 × 852](evidencia/antes/webkit.webp)](evidencia/antes/webkit.webp) | [![Después · WebKit · 393 × 852](evidencia/despues/webkit.webp)](evidencia/despues/webkit.webp) | DPR de navegador 3. Ajustes accesibles por toque. |
+
+## Comprobaciones de cierre
+
+Se repitieron estas vistas en la rama después de corregir el alto del panel, la ocultación de respuestas y el recorte de nombres extensos. En la ficha se ven dos líneas completas y los puntos suspensivos. El botón conserva el nombre accesible. La parte inferior del examen se recorre desplazando la hoja.
+
+| Ajustes de WebKit | Examen por defecto en Chromium | Ficha clínica en Chromium |
+|---|---|---|
+| ![Ajustes](evidencia/ajustes-webkit.webp) | ![Examen](evidencia/examen-movil.webp) | ![Ficha](evidencia/clinica-movil.webp) |

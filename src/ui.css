@@ -621,7 +621,8 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
 .focusmode #main #orientation,.focusmode #main #zoomRail{display:none}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 .subregions{max-width:1180px;margin:0 auto 15px}
-#main #labels .lab{white-space:normal;line-height:1.2;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#main #labels .lab{white-space:normal;line-height:1.2;text-wrap:balance}
+#main #labels .lab>span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 @media(max-width:525px) and (min-height:660px){
  #main:not(.sheetOpen){--lower:118px}
  #main #tools{width:min(320px,calc(100% - 14px));justify-content:center;flex-wrap:wrap;column-gap:4px}

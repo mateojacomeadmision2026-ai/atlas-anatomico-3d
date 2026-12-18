@@ -1195,7 +1195,7 @@ function renderQuiz(el) {
         <optgroup label="Por sistema">${sysOpts.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</optgroup>
         <optgroup label="Por región">${REGION_DEF.filter(r => r[0] !== 'todo').map(([id, n]) => `<option value="reg:${id}">${n}</option>`).join('')}</optgroup>
         <optgroup label="Personal"><option value="err">Repaso de mis errores</option><option value="fav">Mis favoritos</option>${Object.keys(store.get('lists', {})).map(l => `<option value="list:${esc(l)}">Lista: ${esc(l)}</option>`).join('')}</optgroup></select></div>
-      <label class="row" style="font-size:13px;margin:6px 0"><input type="checkbox" id="qnolab"> Modo sin etiquetas (simulación de examen práctico)</label>
+      <label class="row" style="font-size:13px;margin:6px 0"><input type="checkbox" id="qnolab" checked> Modo sin etiquetas (simulación de examen práctico)</label>
       <div class="field"><span class="eyebrow">Número de preguntas</span><div class="chips" id="qn">${[5, 10, 20].map((v, i) => `<button class="chip" data-v="${v}" aria-pressed="${i === 1}">${v}</button>`).join('')}</div></div>
       <button class="btn pri" id="qgo" style="margin-top:8px">Empezar</button>`;
     let type = 'mixed', n = 10;

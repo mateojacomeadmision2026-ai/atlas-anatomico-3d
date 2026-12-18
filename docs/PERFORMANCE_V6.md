@@ -62,7 +62,7 @@ Para repetir el ciclo completo cinco veces, usar cinco directorios de salida dis
 
 ## WebKit
 
-MiniBrowser de Playwright en Linux a 393 × 852 CSS, DPR de navegador 3. En el control se registraron 28 098 ms hasta el detalle y un ancho interno de 393 px. En el desarrollo se registraron 42 755 ms y 648 px, Equilibrado. El segundo ensayo compartió CPU con otras pruebas y el motor rechazó la carga de workers desde blob local. La alternativa permitió cargar las 3559 entradas y tocar Ajustes. No se calculan ganancias, FPS ni costes de Apple a partir de estas aperturas.
+MiniBrowser de Playwright en Linux a 393 × 852 CSS, DPR de navegador 3. En el control se registraron 28 098 ms hasta el detalle y un ancho interno de 393 px. En el desarrollo se registraron 42 755 ms y 648 px, Equilibrado. El segundo ensayo compartió CPU con otras pruebas y se observaron dos mensajes Cannot load blob. Una [repetición instrumentada](evidencia/webkit.json) en WebKit 27.2 registró 28 508 ms, el mismo ancho de 648 px y Worker como último decodificador, sin excepciones de página. Se abrieron las 3559 entradas y se tocó Ajustes. El PNG de la vista inicial coincidió byte a byte entre las dos ejecuciones de desarrollo. No se calculan ganancias, FPS ni costes de Apple a partir de estas aperturas.
 
 ## Recorrido completo A–L
 
@@ -87,4 +87,4 @@ Para los seis escenarios con cinco repeticiones se indican P50 / P95 en milisegu
 
 La vuelta completa sobre CPU ocupada registró 0,54 y 0,37 FPS. En L se completaron 15 y 13 pasos, respectivamente. El tiempo total de L depende de cuándo termina el último paso. No mide capacidad térmica ni sustituye la sesión prolongada de estudio. La serie de [estrés](evidencia/estres.json) aporta además 20 cambios completos sin red. Ver [resultados y protocolo](PRUEBAS_V6.md).
 
-Los tamaños de archivo de la tabla aislada corresponden a la compilación medida. Tras ajustar el diagnóstico, el HTML independiente tiene 14 772 989 bytes y el índice PWA, 2 380 547. Los seis paquetes mantienen el mismo contenido que en la medición de desarrollo.
+Los tamaños de archivo de la tabla aislada corresponden a la compilación medida. Tras ajustar el diagnóstico y los rótulos, el HTML independiente tiene 14 773 128 bytes y el índice PWA, 2 380 686. Los seis paquetes mantienen el mismo contenido que en la medición de desarrollo.

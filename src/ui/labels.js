@@ -47,7 +47,9 @@ export function drawLabels(v){
   const cls=k===st.selected?' sel':'';
   const btn=document.createElement('button');
   btn.className='lab '+(left?'l':'r')+cls;btn.dataset.k=k;btn.title=v.meta(k)?.name||k;
-  btn.textContent=btn.title.replace(/músculo /gi,'').replace(/^./,c=>c.toUpperCase());
+  const text=document.createElement('span');
+  btn.setAttribute('aria-label',btn.title);btn.append(text);
+  text.textContent=btn.title.replace(/músculo /gi,'').replace(/^./,c=>c.toUpperCase());
   Object.assign(btn.style,{top:ly+'px',maxWidth:limit+'px',[left?'right':'left']:(left?w-lx:lx)+'px'});
   buttons.append(btn);
   nodes.push({left,ly,x,y,lx,cls});

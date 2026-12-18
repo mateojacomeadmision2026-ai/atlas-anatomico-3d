@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    const bilateral=[...document.querySelectorAll('#right .actions button')].find(b=>b.textContent==='Ambos lados');
    bilateral?.click();stats.par=[...v.state.multi].map(k=>atlas.STRUCT[k].side).sort();
    click('[data-t=reset]');click('[data-mode=study]');click('[data-st=quiz]');
+   stats.sinEtiquetas=document.querySelector('#qnolab').checked;
    click('#qt [data-v=inverse]');click('#qn [data-v="5"]');click('#qgo');
    stats.inversa=[];
    for(let i=0;i<5;i++){
@@ -40,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    }
    return stats;
   });
-  console.log(JSON.stringify(stats));assert(stats.izquierda);assert.deepEqual(stats.par,['l','r']);
+  console.log(JSON.stringify(stats));assert(stats.sinEtiquetas);assert(stats.izquierda);assert.deepEqual(stats.par,['l','r']);
   assert(stats.inversa.every(Boolean)&&stats.puntuacion===5&&stats.resultado);
   assert(stats.oculta&&stats.acierto&&stats.restaura);
   assert.deepEqual(stats.equilibrado,['equilibrado',1.5,true]);assert.deepEqual(stats.ligero,['ligero',1.25,false]);assert.deepEqual(errors,[]);
