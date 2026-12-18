@@ -619,3 +619,5 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
 .focusmode #main{--upper:0px;--lower:0px}
 .focusmode #main #orientation,.focusmode #main #zoomRail{display:none}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.subregions{max-width:1180px;margin:0 auto 15px}
+#main #labels .lab{white-space:normal;line-height:1.2;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}

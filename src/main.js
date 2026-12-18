@@ -1,3 +1,4 @@
+import {partner,practice,scores} from './education/practice.js';
 import {panel as diagnosticPanel,bindMonitor} from './ui/diagnostics.js';
 import { Viewer, LAYER_NAMES } from './scene.js';
 // la versión de artefacto no trae <body> propio (lo añade la plataforma); si se abre suelta, se crea
@@ -438,6 +439,7 @@ async function loadModel(sex) {
 }
 let firstLoad = true;
 function afterLoad(lite) {
+  REG=null;
   if (S.selected && !viewer.S.has(S.selected)) S.selected = null;
   viewer.select(S.selected);
   if (S.disease) applyDisease(S.disease, false);
@@ -467,8 +469,16 @@ const apply = (fn) => { pushHist(); fn(); refreshLabels(); };
 function onPick(hit, e) {
   if (games.onPick(hit)) return;
   if(S.erase&&hit&&!S.quiz){apply(()=>viewer.setHidden(hit.key,true));return}
+  const question=S.quiz?.cur;
+  if(question&&!question.done&&S.mode==='study'){
+    if(question.type==='point'){
+      if(question.dissect&&hit&&hit.key!==question.ans){viewer.setHidden(hit.key,true);return}
+      answerPoint(hit?.key);
+    }
+    return;
+  }
   if (hit && (S.multiMode || e?.ctrlKey || e?.metaKey || e?.shiftKey)) { toggleMulti(hit.key); return; }
-  if (S.quiz?.cur?.type === 'point' && !S.quiz.cur.done) { answerPoint(hit?.key); return; }
+
   if (!hit) { if (S.selected && !isMobile()) { /* conservar */ } return; }
   select(hit.key, { from: '3d' });
 }
@@ -806,6 +816,15 @@ function renderStructCard(R, grip) {
       ${fichaHTML(k, d)}
       ${relatedDiseases(k)}`;
     bindFicha(k, d, body);
+    const other=partner(k,STRUCT,viewer);
+    const actions=$('.actions',body);
+    if(other) {
+      const pair=document.createElement('button');pair.className='btn';pair.textContent='Ambos lados';
+      pair.onclick=()=>{pushHist();S.multi=new Set([k,other].flatMap(id=>viewer.members(id)));viewer.setMulti([...S.multi]);renderMulti();closeRight()};
+      actions.append(pair);
+    }
+    const exam=document.createElement('button');exam.className='btn';exam.textContent='Evaluarme';
+    exam.onclick=()=>{S.study='quiz';setMode('study');startQuiz({type:'mixed',n:5,scope:sy.id,nolabels:true})};actions.append(exam);
     $('#aFocus', body).onclick = () => { reveal(k); viewer.focus(k); };
     $('#aParent', body) && ($('#aParent', body).onclick = () => { const keys = viewer.groups?.get(d.group) || []; apply(() => viewer.isolate(keys)); viewer.focusKeys(keys); toast(`Aislado: ${d.parent.es} (${keys.length} piezas)`); });
     $('#aIso', body).onclick = () => { apply(() => viewer.isolate(iso ? null : members)); if (!iso) viewer.focus(k); renderRight(); };
@@ -1015,7 +1034,7 @@ function renderDiseaseDetail(R, grip) {
 }
 
 // ---------------------------------------------------------------- estudio
-function endStudyVisuals() { $('#quizbanner').hidden = true; if (S.tour || S.flash?.iso) { viewer.isolate(null); S.tour = null; } refreshLabels(); }
+function endStudyVisuals() { if(S.quiz){finishQuiz();S.quiz=null;} $('#quizbanner').hidden = true; if (S.tour || S.flash?.iso) { viewer.isolate(null); S.tour = null; } refreshLabels(); }
 function renderStudy(el) {
   const items = [['learn', 'Aprender', I.route], ['quiz', 'Exámenes', I.quiz], ['flash', 'Flashcards', I.cards], ['oral', 'Oral', I.mic], ['progress', 'Progreso', I.chart], ['notes', 'Cuaderno', I.book]];
   el.innerHTML = `<button class="btn" id="iaOpen" style="width:100%;margin-bottom:10px">${I.chat}Preguntar al tutor IA</button><div class="studynav">${items.map(([id, n, ic]) => `<button data-st="${id}" aria-current="${S.study === id ? 'page' : 'false'}">${ic}${n}</button>`).join('')}</div><div id="sbody"></div>`;
@@ -1124,22 +1143,41 @@ function makeQuestion(type, scope) {
   const ds = distract(k, 3, x => CONTENT[STRUCT[x].base]?.[field] && CONTENT[STRUCT[x].base][field] !== '—' && CONTENT[STRUCT[x].base][field] !== d[field]);
   return { type, q: `¿Cuál es la ${field === 'inerv' ? 'inervación' : 'irrigación'} de «${d.es}»?`, opts: shuffle([k, ...ds]).map(x => ({ id: x, t: first(CONTENT[STRUCT[x].base][field], 1) })), ans: k, explain: d[field], k };
 }
-function startQuiz(cfg) { S.quiz = { ...cfg, i: 0, score: 0, log: [], cur: null, t0: Date.now() }; if (cfg.nolabels) { S.quiz.labelsBefore = viewer.state.labels; viewer.setLabels(false); } nextQ(); }
+function finishQuiz(){
+  const z=S.quiz;if(!z)return;
+  if(z.savedScene){viewer.restoreState(z.savedScene);z.savedScene=null}
+  viewer.exam=false;viewer.setLabels(z.labelsBefore!==false);viewer.spotlight(null);
+  $('#quizbanner').hidden=true;refreshLabels();
+}
+function startQuiz(cfg) {
+  closeRight();S.erase=false;S.multiMode=false;
+  cfg.nolabels=cfg.nolabels||['point','inverse','dissect'].includes(cfg.type);
+  viewer.exam=cfg.nolabels;
+  S.quiz = { ...cfg,labelsBefore:viewer.state.labels,savedScene:viewer.isNull?null:viewer.captureState(), i: 0, score: 0, log: [], cur: null, t0: Date.now() }; if (cfg.nolabels) { S.quiz.labelsBefore = viewer.state.labels; viewer.setLabels(false); } nextQ(); }
 function nextQ() {
   const z = S.quiz; if (z.i >= z.n) {
     z.cur = null; $('#quizbanner').hidden = true;
     if (!z.saved) { z.saved = true; const ex = store.get('exams', []); ex.unshift({ t: Date.now(), type: z.type, scope: z.scope, n: z.n, score: z.score, secs: Math.round((Date.now() - z.t0) / 1000), nolabels: !!z.nolabels }); store.set('exams', ex.slice(0, 200)); }
-    if (z.nolabels) viewer.setLabels(z.labelsBefore !== false);
+    finishQuiz();
     renderLeft(); return; }
-  z.cur = makeQuestion(z.type, z.scope); z.cur.done = false;
-  if (z.cur.type === 'point') { const k = z.cur.ans; reveal(k); viewer.select(null); S.selected = null; viewer.view('anterior'); const b = $('#quizbanner'); b.textContent = z.cur.q; b.hidden = false; if (isMobile()) closeLeft(); }
+  if(z.savedScene)viewer.restoreState(z.savedScene,false);
+  viewer.select(null);S.selected=null;viewer.spotlight(null);
+  z.cur = ['inverse','dissect'].includes(z.type)?practice(z.type,presentKeys().filter(k=>inScope(k,z.scope)),STRUCT,viewer,shuffle):makeQuestion(z.type,z.scope);
+  if(!z.cur){finishQuiz();S.quiz=null;renderLeft();toast('No hay suficientes piezas verificables en este ámbito.');return}
+  if(z.cur.type==='inverse'){reveal(z.cur.ans);viewer.select(z.cur.ans);viewer.spotlight(z.cur.ans);viewer.focus(z.cur.ans)}
+  if(z.cur.type==='point')viewer.setLabels(false);else if(!z.nolabels)viewer.setLabels(z.labelsBefore);
+   z.cur.done = false;
+  if (z.cur.type === 'point') { const k = z.cur.ans;
+    if(z.cur.dissect){
+      const st=viewer.state;st.isolate=null;st.hidden.clear();st.region=null;st.peel=0;st.sysOn.teg=true;st.sysOn[STRUCT[k].sys]=true;st.sysOpacity={};st.opacity={};viewer.applyAll();
+    }else reveal(k); viewer.select(null); S.selected = null; viewer.view('anterior'); const b = $('#quizbanner'); b.textContent = z.cur.q; b.hidden = false; if (isMobile()) closeLeft(); }
   else $('#quizbanner').hidden = true;
   renderLeft();
 }
 function answerPoint(key) {
   const z = S.quiz; const c = z.cur; if (!key) { toast('No tocaste ninguna estructura; inténtalo otra vez'); return; }
-  const ok = key === c.ans || (STRUCT[key]?.base === STRUCT[c.ans].base && !STRUCT[c.ans].side);
-  c.done = true; c.picked = key; c.ok = ok; z.score += ok ? 1 : 0; z.log.push({ q: c.q, ok, a: STRUCT[c.ans].es }); mark(STRUCT[c.ans].base, ok);
+  const ok = key === c.ans || viewer.members(c.ans).includes(key)|| (STRUCT[key]?.base === STRUCT[c.ans].base && !STRUCT[c.ans].side);
+  c.done = true; c.picked = key; c.ok = ok; z.score += ok ? 1 : 0; z.log.push({sys:STRUCT[c.ans].sys, q: c.q, ok, a: STRUCT[c.ans].es }); mark(STRUCT[c.ans].base, ok);
   $('#quizbanner').hidden = true; S.selected = c.ans; viewer.select(c.ans); viewer.focus(c.ans); refreshLabels();
   toast(ok ? '¡Correcto!' : `Era: ${STRUCT[c.ans].es}`); S.leftOpen = true; renderLeft();
 }
@@ -1148,7 +1186,7 @@ function renderQuiz(el) {
   if (!z) {
     const sysOpts = SYSTEMS.filter(s => structPool(s.id).length >= 3);
     el.innerHTML = `<p class="muted" style="margin:0 0 10px;font-size:13px">Preguntas generadas a partir del contenido del atlas.</p>
-      <div class="field"><span class="eyebrow">Tipo</span><div class="chips" id="qt">${[['mixed', 'Mixto'], ['det', 'Detalle (músculos, huesos, dientes, encéfalo)'], ['fn', 'Opción múltiple'], ['point', 'Señala en 3D'], ['case', 'Casos clínicos'], ['latin', 'Nomenclatura latina']].map(([v, n], i) => `<button class="chip" data-v="${v}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div></div>
+      <div class="field"><span class="eyebrow">Tipo</span><div class="chips" id="qt">${[['mixed', 'Mixto'], ['det', 'Detalle (músculos, huesos, dientes, encéfalo)'], ['fn', 'Opción múltiple'], ['point', 'Señala en 3D'],['inverse','Identificación inversa'],['dissect','Disección'], ['case', 'Casos clínicos'], ['latin', 'Nomenclatura latina']].map(([v, n], i) => `<button class="chip" data-v="${v}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div></div>
       <div class="field"><span class="eyebrow">Ámbito</span><select id="qs" style="height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 8px"><option value="all">Acumulativo (todo el atlas)</option>
         <optgroup label="Por sistema">${sysOpts.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</optgroup>
         <optgroup label="Por región">${REGION_DEF.filter(r => r[0] !== 'todo').map(([id, n]) => `<option value="reg:${id}">${n}</option>`).join('')}</optgroup>
@@ -1159,16 +1197,17 @@ function renderQuiz(el) {
     let type = 'mixed', n = 10;
     $$('#qt .chip', el).forEach(b => b.onclick = () => { type = b.dataset.v; $$('#qt .chip', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $$('#qn .chip', el).forEach(b => b.onclick = () => { n = +b.dataset.v; $$('#qn .chip', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-    $('#qgo', el).onclick = () => { const scope = $('#qs', el).value; const avail = type === 'det' ? presentKeys().filter(k => STRUCT[k].detail && inScope(k, scope)).length : structPool(scope).length;
+    $('#qgo', el).onclick = () => { const scope = $('#qs', el).value; const avail = ['det','inverse','dissect'].includes(type) ? presentKeys().filter(k => STRUCT[k].detail && inScope(k, scope)).length : structPool(scope).length;
       if (avail < 2 && scope !== 'all') return toast('No hay suficientes estructuras en este ámbito todavía'); startQuiz({ type, scope, n, nolabels: $('#qnolab', el).checked }); };
     return;
   }
   if (!z.cur) {
     const pct = Math.round(z.score / z.n * 100);
     el.innerHTML = `<div class="score"><b>${z.score}/${z.n}</b><span class="muted">${pct} % de aciertos</span></div><p>${pct >= 80 ? 'Excelente dominio.' : pct >= 60 ? 'Buen trabajo; repasa los fallos.' : 'Conviene repasar estos contenidos.'}</p>
+      <div class="sec"><h4>Resultados por sistema</h4>${scores(z.log).map(([id,[hits,n]])=>`<p>${esc(SYS[id]?.name||id)} · ${hits}/${n}</p>`).join('')}</div>
       <div class="sec"><h4>Revisión</h4>${z.log.map(l => `<p style="margin:6px 0;font-size:13px"><span style="color:${l.ok ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${l.ok ? '✓' : '✗'}</span> ${esc(l.q)} — <b>${esc(l.a)}</b></p>`).join('')}</div>
       <div class="actions"><button class="btn pri" id="qagain">Otra ronda</button><button class="btn" id="qnew">Cambiar configuración</button></div>`;
-    $('#qagain', el).onclick = () => startQuiz({ type: z.type, scope: z.scope, n: z.n });
+    $('#qagain', el).onclick = () => startQuiz({ type: z.type, scope: z.scope, n: z.n,nolabels:z.nolabels });
     $('#qnew', el).onclick = () => { S.quiz = null; renderLeft(); };
     return;
   }
@@ -1186,7 +1225,7 @@ function renderQuiz(el) {
   el.innerHTML = html;
   $$('[data-o]', el).forEach(b => b.onclick = () => {
     c.done = true; c.picked = b.dataset.o; const ok = c.picked === c.ans; z.score += ok ? 1 : 0;
-    const ansName = c.type === 'case' ? DIS[c.ans].n : STRUCT[c.ans].es; z.log.push({ q: c.q.slice(0, 120), ok, a: ansName });
+    const ansName = c.type === 'case' ? DIS[c.ans].n : STRUCT[c.ans].es; z.log.push({sys:c.type==='case'?DIS[c.ans].sys:STRUCT[c.ans].sys, q: c.q.slice(0, 120), ok, a: ansName });
     if (c.type !== 'case') { mark(STRUCT[c.ans].base, ok); S.selected = c.ans; viewer.select(c.ans); reveal(c.ans); viewer.focus(c.ans); refreshLabels(); }
     renderLeft();
   });
@@ -1194,7 +1233,7 @@ function renderQuiz(el) {
   $('#qdz', el) && ($('#qdz', el).onclick = () => openDisease(c.dz));
   $('#qskip', el) && ($('#qskip', el).onclick = () => answerPoint('__none__'));
   $('#qpeel', el) && ($('#qpeel', el).onclick = () => { apply(() => viewer.setPeel(Math.min(3, Math.floor(viewer.state.peel) + 1))); });
-  $('#qquit', el).onclick = () => { $('#quizbanner').hidden = true; S.quiz = null; renderLeft(); };
+  $('#qquit', el).onclick = () => { finishQuiz();S.quiz = null; renderLeft(); };
 }
 // --- Flashcards (repetición espaciada SM-2)
 const DECKS = { s: 'Estructuras (identificar y función)', l: 'Nomenclatura latina', d: 'Enfermedades' };
@@ -1510,7 +1549,9 @@ const REGION_DEF = [
   ['cabeza', 'Cabeza y cuello'], ['torax', 'Tórax'], ['abdomen', 'Abdomen'], ['pelvis', 'Pelvis y periné'],
   ['espalda', 'Espalda y columna'], ['msup', 'Miembros superiores'], ['minf', 'Miembros inferiores'], ['todo', 'Cuerpo completo'],
 ];
-setCatalog(STRUCT,DIS,SYS,REGION_DEF);
+const SUBREGIONS=[['cuello','Cuello'],['craneal','Cabeza'],['mano','Mano'],['pie','Pie']];
+const ALL_REGIONS=[...REGION_DEF,...SUBREGIONS];
+setCatalog(STRUCT,DIS,SYS,ALL_REGIONS);
 applyPendingRestore().catch(e=>{console.warn('Restauración pendiente',e);toast('Comprueba el almacenamiento del navegador.')});
 const BACK_RE = /spine|vertebr|spinal|sacr|cocc|intervertebral|trapez|latissimus|rhomboid|erector|iliocostal|longissim|spinalis|semispinal|multifid|rotatores|interspinal|intertransvers|levatores costarum|serratus posterior|splenius|thoracolumbar|back_muscles|suboccipital|nuchal|supraspinous|interspinous|flav|posterior longitudinal/i;
 function computeRegions() {
@@ -1519,12 +1560,16 @@ function computeRegions() {
   if (!cl.length || !pel || !lum) return null;
   const neckY = Math.max(...cl.map(b => b.max.y)) + 0.005, thorY = lum.max.y, crestY = pel.max.y, pelLow = pel.min.y;
   const armX = Math.max(...rib.map(b => Math.max(Math.abs(b.min.x), Math.abs(b.max.x)))) + 0.012;
-  const R = Object.fromEntries(REGION_DEF.map(([id]) => [id, new Set()]));
+  const R = Object.fromEntries(ALL_REGIONS.map(([id]) => [id, new Set()]));
   for (const [k, s] of viewer.S) {
     if (!s.mesh || k === 'skin' || k.startsWith('preg_') || s.replaced) continue;
     const t = STRUCT[k]; if (!t) continue;
     const b = s.mesh.geometry.boundingBox; const c = b.getCenter(new (b.min.constructor)()); const ax = Math.abs(c.x);
     R.todo.add(k);
+    const jaw=box('mandible')?.min.y??neckY+.08;
+    if(c.y>neckY&&ax<armX)R[c.y<jaw?'cuello':'craneal'].add(k);
+    if(ax>armX&&c.y<.9&&c.y>.59)R.mano.add(k);
+    if(c.y<.105)R.pie.add(k);
     if (BACK_RE.test(t.en || '') || BACK_RE.test(t.group || '') || BACK_RE.test(k)) R.espalda.add(k);
     if (c.y > neckY && ax < armX) R.cabeza.add(k);
     else if (ax > armX) R.msup.add(k);
@@ -1540,6 +1585,7 @@ function regionKeys(id) { if (!REG) REG = computeRegions(); return REG ? [...REG
 function catalogFilter(keys) {
   const f = S.catf || (S.catf = { sys: 'all', depth: 'all', detail: false });
   return keys.filter(k => { const t = STRUCT[k]; const s = viewer.S.get(k); if (!t || !s) return false;
+    if(f.side&&f.side!=='all'&&t.side!==f.side)return false;
     if (f.sys !== 'all' && t.sys !== f.sys) return false; if (f.depth !== 'all' && String(Math.min(3, t.layer)) !== f.depth) return false; if (f.detail && !t.detail) return false; return true; });
 }
 function openCatalog() {
@@ -1551,21 +1597,25 @@ function openCatalog() {
   el.innerHTML = `<div class="cat-head"><div><h2>Explorar por regiones</h2><p class="muted">Modelo ${S.sex === 'male' ? 'masculino' : 'femenino'} · ${viewer.detailLoaded ? 'detalle completo' : 'modelo base'} · miniaturas generadas a partir del propio modelo</p></div><button class="iconbtn" id="catx" aria-label="Cerrar">${I.x}</button></div>
     <div class="cat-filters">
       <label>Sistema <select id="cfsys"><option value="all">Todos</option>${SYSTEMS.filter(y => y.id !== 'emb').map(y => `<option value="${y.id}" ${f.sys === y.id ? 'selected' : ''}>${y.name}</option>`).join('')}</select></label>
+      <label>Lado <select id="cfside">${[['all','Ambos y centrales'],['l','Izquierdo'],['r','Derecho']].map(([k,n])=>`<option value="${k}" ${k===f.side?'selected':''}>${n}</option>`).join('')}</select></label>
       <label>Profundidad <select id="cfdep"><option value="all">Todas</option>${['Superficial (piel)', 'Músculo', 'Hueso y articulaciones', 'Órganos y vísceras'].map((n, i) => `<option value="${i}" ${f.depth === String(i) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="row"><input type="checkbox" id="cfdet" ${f.detail ? 'checked' : ''}> Solo geometría detallada</label>
       <div class="seg" role="group" aria-label="Sexo"><button data-sx="male" aria-pressed="${S.sex === 'male'}">Hombre</button><button data-sx="female" aria-pressed="${S.sex === 'female'}">Mujer</button></div>
     </div>
+    <div class="chips subregions">${SUBREGIONS.map(([k,n])=>`<button class="chip" data-r="${k}" ${catalogFilter(regionKeys(k)).length?'':'disabled'}>${n}</button>`).join('')}</div>
     <div class="cat-grid">${REGION_DEF.map(([id, name]) => { const n = catalogFilter(regionKeys(id)).length; return `<button class="cat-card" data-r="${id}" ${n ? '' : 'disabled'}><div class="cat-img" id="th-${id}">${THUMBS[S.sex + id] ? `<img src="${THUMBS[S.sex + id]}" alt="">` : '<span class="muted">…</span>'}</div><b>${name}</b><small>${n} estructuras</small></button>`; }).join('')}</div>
     <p class="muted cat-note">La pertenencia a cada región se calcula a partir de la posición de cada pieza respecto a referencias óseas del modelo (clavículas, columna lumbar, pelvis y parrilla costal). Es una aproximación topográfica: las estructuras que cruzan límites se asignan por su centro.</p>`;
   $('#catx', el).onclick = () => { el.hidden = true; };
   $('#cfsys', el).onchange = e => { f.sys = e.target.value; openCatalog(); };
+  $('#cfside',el).onchange=e=>{f.side=e.target.value;openCatalog()};
   $('#cfdep', el).onchange = e => { f.depth = e.target.value; openCatalog(); };
   $('#cfdet', el).onchange = e => { f.detail = e.target.checked; openCatalog(); };
   $$('[data-sx]', el).forEach(b => b.onclick = () => { el.hidden = true; switchSex(b.dataset.sx); });
   $$('[data-r]', el).forEach(b => b.onclick = () => { el.hidden = true; openRegion(b.dataset.r); });
   // miniaturas reales (se generan una vez por sexo y región, de forma escalonada para no bloquear)
+  const generation=S.catalogGeneration=(S.catalogGeneration||0)+1;
   const todo = REGION_DEF.map(([id]) => id).filter(id => !THUMBS[S.sex + id]);
-  const step = () => { const id = todo.shift(); if (!id || el.hidden) return; const ks = regionKeys(id).filter(k => { const s = viewer.S.get(k); return s && STRUCT[k]?.layer >= 1; });
+  const step = () => { const id = todo.shift(); if (!id || el.hidden||generation!==S.catalogGeneration) return; const ks = regionKeys(id).filter(k => { const s = viewer.S.get(k); return s && STRUCT[k]?.layer >= 1; });
     THUMBS[S.sex + id] = viewer.thumbnail(ks.length ? ks : regionKeys(id)); const t = $('#th-' + id, el); if (t && THUMBS[S.sex + id]) t.innerHTML = `<img src="${THUMBS[S.sex + id]}" alt="Miniatura de ${REGION_DEF.find(r => r[0] === id)[1]}">`; setTimeout(step, 30); };
   setTimeout(step, 60);
 }
@@ -1574,14 +1624,14 @@ function openRegion(id) {
   if (f.sys !== 'all') for (const y of SYSTEMS) viewer.state.sysOn[y.id] = y.id === f.sys || y.id === 'teg' && f.sys === 'teg';
   if (f.depth !== 'all') viewer.state.peel = Math.min(2.85, +f.depth);
   viewer.state.detailOnly = !!f.detail;
-  S.region = id === 'todo' ? null : id; viewer.setRegion(id === 'todo' ? null : ks);
+  S.region = id === 'todo' ? null : id; viewer.setRegion(id === 'todo' && (!f.side||f.side==='all') ? null : ks);
   if (id !== 'todo') viewer.focusKeys(ks.filter(k => viewer.S.get(k)?.vis)); else viewer.view('anterior');
   renderRegionChip(); refreshLabels(); if (S.leftOpen) renderLeft();
 }
 function renderRegionChip() {
   const el = $('#regionchip'); const st = viewer.state;
   if (!st.region && !st.detailOnly) { el.hidden = true; return; }
-  const name = st.region ? (REGION_DEF.find(r => r[0] === S.region)?.[1] || 'Región') : 'Cuerpo completo';
+  const name = st.region ? (ALL_REGIONS.find(r => r[0] === S.region)?.[1] || 'Región') : 'Cuerpo completo';
   el.hidden = false; el.innerHTML = `<span>${esc(name)}${st.detailOnly ? ' · solo detalle' : ''}</span><button aria-label="Salir de la región" id="rgx">${I.x}</button>`;
   $('#rgx', el).onclick = () => { pushHist(); S.region = null; viewer.state.detailOnly = false; viewer.setRegion(null); renderRegionChip(); refreshLabels(); viewer.view('anterior'); };
 }

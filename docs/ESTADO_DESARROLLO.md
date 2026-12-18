@@ -8,3 +8,4 @@
 6. Clasificación y paleta tisular, luz de estudio y detalle de fibras. Prueba de tejidos aprobada. Próxima etapa, entrada de puntero y encuadre.
 7–8. Gestos, cámara orbital, selección de grupos, oclusión y modos de etiquetas. Prueba de arbitraje aprobada. Cuaderno verificado tras recarga, 12/12. Próximo paso, distribución adaptable.
 9. Identidad CORPUS, controles separados del lienzo, barra de zoom, hojas y modo de concentración. En revisión visual con nueve tamaños. Siguiente paso, regiones y aprendizaje.
+10. Regiones, bilateralidad, práctica inversa y disección en main.js, games.js y education/practice.js. El primer pase de integridad pasa 20/20. Última base compilada f09df28 más estos cambios. Siguiente paso, validar paneles y recapturar casos de carga asíncrona.

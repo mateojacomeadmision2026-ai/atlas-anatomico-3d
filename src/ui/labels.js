@@ -8,7 +8,7 @@ export function drawLabels(v){
  const {l=0,r=0}=v.insets||{},mid=(w+l-r)/2,usable=w-l-r,small=usable<620;
  const distance=v.camera.position.distanceTo(v.controls.target);
  const max=Math.min(mode==='extended'?14:10,(small?4:6)+(distance<1.8?3:0)+(mode==='extended'?4:0));
- const side=small?6:18,width=Math.min(small?108:192,usable*.31);
+ const side=small?6:18,width=Math.min(small?118:214,usable*.31);
  if(width<65||h<150){ov.replaceChildren();return}
  const nodes=[],buttons=document.createDocumentFragment();
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width',w);svg.setAttribute('height',h);
@@ -34,12 +34,13 @@ export function drawLabels(v){
   if(!hit&&s.op<.5&&k!==st.selected)continue;
   const room=(left?x-l:w-r-x)-side-14,limit=Math.min(room,width);
   if(limit<60)continue;
-  const ly=[0,-34,34,-68,68].map(d=>d+y).find(t=>t>=25&&t<h-22&&!nodes.some(n=>n.left===left&&Math.abs(t-n.ly)<33));
+  const ly=[0,-48,48,-96,96].map(d=>d+y).find(t=>t>=25&&t<h-22&&!nodes.some(n=>n.left===left&&Math.abs(t-n.ly)<46));
   if(ly===undefined)continue;
   const lx=left?Math.max(l+side+limit,x-88):Math.min(w-r-side-limit,x+88);
   const cls=k===st.selected?' sel':'';
   const btn=document.createElement('button');
-  btn.className='lab '+(left?'l':'r')+cls;btn.dataset.k=k;btn.title=btn.textContent=v.meta(k)?.name||k;
+  btn.className='lab '+(left?'l':'r')+cls;btn.dataset.k=k;btn.title=v.meta(k)?.name||k;
+  btn.textContent=btn.title.replace(/músculo /gi,'').replace(/^./,c=>c.toUpperCase());
   Object.assign(btn.style,{top:ly+'px',maxWidth:limit+'px',[left?'right':'left']:(left?w-lx:lx)+'px'});
   buttons.append(btn);
   nodes.push({left,ly,x,y,lx,cls});

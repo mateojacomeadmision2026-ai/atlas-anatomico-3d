@@ -37,7 +37,7 @@ export function createGames(A) {
   function pool(cat, opts = {}) {
     const f = catFn(cat); const seen = new Set();
     return presentKeys().filter(k => {
-      const s = STRUCT[k]; if (!f(s) || k === 'skin' || k.startsWith('preg_')) return false;
+      const s = STRUCT[k]; if (s.review || !f(s) || k === 'skin' || k.startsWith('preg_')) return false;
       const vs = viewer.S.get(k); if (opts.tappable && vs.radius < 0.009) return false;
       const name = s.es.replace(/ (izquierd|derech)[oa]s?.*$/, '');
       if (opts.uniqueName) { if (seen.has(name)) return false; seen.add(name); }
