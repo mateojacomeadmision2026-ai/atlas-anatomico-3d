@@ -1,0 +1,57 @@
+{
+ "seleccion-tolerante": {
+  "pass": true,
+  "x": 145,
+  "y": 246,
+  "edgePx": 4,
+  "touch": "fma37686",
+  "nearFlag": true,
+  "mouse": null,
+  "msPorToque": 4
+ },
+ "centrado-suave": {
+  "pass": true,
+  "key": "fma37684",
+  "msProgramados": 560,
+  "msRealesEmulador": 2915,
+  "llegada": 0,
+  "minDist": 0.851
+ },
+ "fundido-sistemas": {
+  "pass": true,
+  "sys": "esq",
+  "midVisible": true,
+  "off": true,
+  "on": true,
+  "applyMs": 15.3
+ },
+ "transparencia-inteligente": {
+  "pass": true,
+  "key": "fma55704",
+  "occluders": 124,
+  "occOpMax": 0.07,
+  "ctxOpMax": 0.3
+ },
+ "etiquetas-sin-solape": {
+  "pass": true,
+  "n": 4,
+  "overlaps": 0,
+  "keys": 300,
+  "cam": [
+   0,
+   1.02,
+   3.23
+  ],
+  "tg": [
+   0,
+   0.86,
+   0
+  ],
+  "ov": "",
+  "vis": 300
+ },
+ "sin-errores": {
+  "pass": true,
+  "errs": []
+ }
+}

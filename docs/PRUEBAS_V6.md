@@ -45,3 +45,38 @@ La compatibilidad puede repetirse con `node test/compatibility.cjs ../control-co
 En la [verificación posterior del diagnóstico](evidencia/v6.json) se canceló la primera medición y se ejecutó una segunda hasta exportar [el informe](evidencia/monitor.json). En una ventana de 820 × 700, el visor pasó de 44 px de alto durante el primer ensayo a 444 durante la prueba corregida y 222 tras reabrir el panel. El campo prueba.visor del informe recoge el tamaño de la medición. Los campos raíz corresponden a lo visible al exportar. La serie larga de cambios de modelo fue anterior a la corrección del panel. La verificación posterior repitió los casos con dos alternancias completas, además de la ráfaga de 20.
 
 El control adicional con `node test/phone.cjs` abrió un examen sin etiquetas por defecto mediante toques y revisó la ficha clínica. Los cuatro rótulos ocupan una, una, dos y dos líneas. Se conserva el nombre accesible en cada control. Las capturas adicionales figuran al final de la [comparativa](COMPARATIVA_VISUAL_V6.md). La batería recoge los cambios de forma incremental. Las capturas A–L y la prueba de estrés larga preceden a las correcciones finales de interfaz.
+
+## Aceptación de la versión de desarrollo
+
+| Criterio solicitado | Estado | Evidencia y alcance |
+|---|---|---|
+| Compilación | Aprobado | npm ci y build en un árbol independiente b234ab6. Igualdad binaria del fragmento y de los 12 archivos de Pages. |
+| Errores críticos de JavaScript | Aprobado en las rutas probadas | [Auditoría](evidencia/auditoria.json) 14/14. WebKit con avisos de blob, sin excepciones de página. |
+| Preservación de estructuras | Aprobado en inventario | 3368 detalles masculinos, 3337 femeninos, 28 piezas del corazón. [Lateralidad](evidencia/lateralidad.json). |
+| Preservación de datos | Parcial | Ida y vuelta de copia y cuota probadas. Pendiente interrupción física durante la escritura y uso entre pestañas. |
+| Regresiones | Parcial | [Escritorio](evidencia/regresion-escritorio.log) y [móvil](evidencia/regresion-movil.log) sin errores de página. Regresión de intervalo de giro en software documentada. |
+| Aislamiento del worker | Aprobado en pruebas | Espacio por ámbito, caducidad selectiva y respuesta 503, caché vecina intacta. |
+| Validación de copias | Aprobado en casos cubiertos | [Cuaderno y estudio](evidencia/results-study.json) 12/12, importación válida, corrupta y fallo de escritura. |
+| Tacto emulado | Aprobado | Playwright en Chromium y toque en Ajustes en WebKit. |
+| Recuperación de nitidez | Parcial | Mismo DPR antes y después. La serie corta no activó un descenso. Pendiente medir latencia al soltar en hardware. |
+| Resolución adaptativa | Parcial | Escala, histéresis y reversión comprobadas con datos controlados. Pendiente beneficio real en Apple. |
+| Etiquetas | Aprobado en muestra | Cero cruces de cajas en los nueve tamaños. Ver también [exploración móvil](evidencia/explore-movil.json). |
+| Materiales | Aprobado en muestra | Clasificación, prueba de perfiles y revisión de capturas. |
+| Iluminación | Parcial | Inspección visual en software. [GTAO](evidencia/ao.json) se desactiva solo al medir 2370 ms. Falta GPU física. |
+| Interfaz iPad y iPhone | Parcial | Emulación de ventanas, táctil y WebKit. Pendientes Safari y multitarea reales. |
+| Paneles | Parcial | Ficha, examen, ajustes, diagnóstico y nueve ventanas revisados. Sin cobertura exhaustiva de ventanas divididas. |
+| Selección precisa | Parcial | [Exploración de escritorio](evidencia/explore-escritorio.json) y móvil con tolerancia de 6 y 4 px. Faltan casos clínicos profundos. |
+| Offline | Aprobado en Chromium | [Seis comprobaciones](evidencia/results-offline-ai.json), [HTML sin red](evidencia/red-sin-peticiones.log) y recuperación. Pendiente PWA instalada en Safari. |
+| Benchmark | Aprobado como herramienta | Recorrido externo A–L, monitor local, cancelación y exportación. |
+| Pruebas anteriores | Ejecutadas | También [laboratorio de escritorio](evidencia/results-labs.json) y [móvil](evidencia/results-labs-movil.json), 15/15 en cada uno. |
+| Nuevas pruebas | Ejecutadas | Unitarias, caché, estrés, interacción, práctica, cuota y vistas adicionales. |
+| Comparaciones | Aprobado | 33 pares. Los controles del visor cargaron todas las parejas con dimensiones coincidentes. |
+| Licencias | Parcial | Créditos preservados y fuentes revisadas. Pendientes las auditorías señaladas por el proveedor. |
+| Limitaciones | Documentadas | [Científicas y técnicas](LIMITACIONES_V6.md). |
+| Resultados en dispositivos | Pendiente de validación física | [Protocolo de iPad](PRUEBAS_IPAD.md). |
+
+**Decisión de publicación.** Se conserva la edición estable. No hay evidencia para aprobar una mejora de fluidez en el A16 ni para considerar esta compilación estable.
+
+## Cierre de la batería
+
+[Resumen de los 17 grupos](evidencia/bateria.log). Resultado de bash test/run-all.sh en la segunda ejecución completa, **17 de 17 superados**, salida 0. Incluye los 20 casos unitarios de aquel pase. Se volvieron a ejecutar con las tres pruebas nuevas de caché, 23/23. Son recuentos solapados. [Último control de la aplicación](evidencia/control-final.json) y [última exportación del monitor](evidencia/monitor-final.json). Las pruebas de práctica, compatibilidad con 5.1, teléfono, WebKit, estrés largo y recorridos comparativos se ejecutaron por separado.

@@ -1,0 +1,151 @@
+{
+  "version": "6.0.0-dev.1",
+  "perfil": "auto",
+  "activo": "ligero",
+  "carga": "Detalle completo",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "fps": null,
+  "movimiento": {
+    "n": 22,
+    "p50": 1300,
+    "p95": 1566.6,
+    "p99": 1866.6,
+    "fps": 0.76
+  },
+  "triangulos": 1330132,
+  "llamadas": 84,
+  "geometrias": 79,
+  "texturas": 0,
+  "interno": [
+    1025,
+    328
+  ],
+  "css": [
+    820,
+    222
+  ],
+  "dpr": 1.25,
+  "heapJS": 145411461,
+  "tiemposCarga": {
+    "interactivo": 224.3000000002794,
+    "total": 5832.800000000279
+  },
+  "ultimaSeleccionMS": 19.299999999813735,
+  "envioMS": 28.300000000279397,
+  "LOD": 199,
+  "decodificacion": "Worker",
+  "prueba": {
+    "duracionMS": 35699.299999999814,
+    "escenarios": {
+      "Rotación corporal · 20 s": {
+        "ms": 21532.40000000001,
+        "intervalos": {
+          "n": 17,
+          "p50": 1266.6,
+          "p95": 1566.6,
+          "p99": 1566.6,
+          "fps": 0.79
+        },
+        "calls": 84,
+        "triangles": 1329068
+      },
+      "Cabeza": {
+        "ms": 1133.2999999999884,
+        "intervalos": {
+          "n": 2,
+          "p50": 16.6,
+          "p95": 1116.7,
+          "p99": 1116.7,
+          "fps": 1.76
+        },
+        "calls": 58,
+        "triangles": 1539278
+      },
+      "Mano": {
+        "ms": 1133.2999999999884,
+        "intervalos": {
+          "n": 2,
+          "p50": 16.7,
+          "p95": 1116.6,
+          "p99": 1116.6,
+          "fps": 1.76
+        },
+        "calls": 26,
+        "triangles": 1304779
+      },
+      "Corazón": {
+        "ms": 416.6000000000058,
+        "intervalos": {
+          "n": 2,
+          "p50": 16.7,
+          "p95": 399.9,
+          "p99": 399.9,
+          "fps": 4.8
+        },
+        "calls": 3,
+        "triangles": 36160
+      },
+      "Transparencias": {
+        "ms": 1366.5,
+        "intervalos": {
+          "n": 2,
+          "p50": 100,
+          "p95": 1266.5,
+          "p99": 1266.5,
+          "fps": 1.46
+        },
+        "calls": 103,
+        "triangles": 1927356
+      },
+      "Etiquetas": {
+        "ms": 1899.8999999999942,
+        "intervalos": {
+          "n": 2,
+          "p50": 66.7,
+          "p95": 1833.2,
+          "p99": 1833.2,
+          "fps": 1.05
+        },
+        "calls": 103,
+        "triangles": 1927356
+      },
+      "Corte": {
+        "ms": 2566.600000000006,
+        "intervalos": {
+          "n": 2,
+          "p50": 16.7,
+          "p95": 2549.9,
+          "p99": 2549.9,
+          "fps": 0.78
+        },
+        "calls": 103,
+        "triangles": 2681190
+      },
+      "Restauración": {
+        "ms": 2016.699999999997,
+        "intervalos": {
+          "n": 2,
+          "p50": 116.8,
+          "p95": 1899.9,
+          "p99": 1899.9,
+          "fps": 0.99
+        },
+        "calls": 84,
+        "triangles": 1330132
+      }
+    },
+    "visor": {
+      "interno": [
+        1025,
+        555
+      ],
+      "css": [
+        820,
+        444
+      ],
+      "dpr": 1.25,
+      "perfil": "auto",
+      "activo": "ligero"
+    }
+  }
+}

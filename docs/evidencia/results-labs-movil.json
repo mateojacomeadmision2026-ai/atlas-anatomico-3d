@@ -1,0 +1,75 @@
+[
+ {
+  "name": "Laboratorio: lista de procesos fisiológicos",
+  "pass": true,
+  "detail": "10 procesos"
+ },
+ {
+  "name": "Ciclo cardíaco: aísla piezas reales del corazón y las colorea por fase",
+  "pass": true,
+  "detail": "{\"iso\":29,\"en\":26,\"painted\":24,\"badge\":\"Esquema educativo · no es una simulación cuantitativa\"}"
+ },
+ {
+  "name": "Controles: paso siguiente cambia la fase y pausa la reproducción",
+  "pass": true,
+  "detail": "Eyección → Relajación isovolumétrica → Llenado ventricular"
+ },
+ {
+  "name": "Eyección: válvula aórtica abierta (verde) y mitral cerrada (rojo)",
+  "pass": true,
+  "detail": "{\"aortic\":[\"#30d158\"],\"mitral\":[\"#ff453a\"]}"
+ },
+ {
+  "name": "Reproducción animada avanza el cursor del ciclo",
+  "pass": true,
+  "detail": "0.771 → 0.063"
+ },
+ {
+  "name": "Ventilación: los pulmones reales se animan (escala esquemática)",
+  "pass": true,
+  "detail": "{\"n\":23,\"a\":1,\"b\":1.010251262658471}"
+ },
+ {
+  "name": "Los demás procesos se abren y resaltan estructuras del modelo",
+  "pass": true,
+  "detail": "conduccion:26 circulacion:101 gases:23 reflejo:40 potencial:4 rinon:19 glucemia:7 peristalsis:14"
+ },
+ {
+  "name": "Al salir del proceso se restaura la escena (sin colores ni escalas residuales)",
+  "pass": true
+ },
+ {
+  "name": "9 regiones abdominales calculadas: hígado en hipocondrio derecho",
+  "pass": true,
+  "detail": "13 superposiciones · Hipocondrio derecho: Segmento VIII del hígado, Segmento IX del hígado, Segmento VII del hígado, Segmento VI del hígado, "
+ },
+ {
+  "name": "Fosa ilíaca derecha contiene apéndice o colon ascendente",
+  "pass": true,
+  "detail": "Fosa ilíaca derecha: Colon ascendente, Apéndice vermiforme"
+ },
+ {
+  "name": "Planos anatómicos superpuestos",
+  "pass": true
+ },
+ {
+  "name": "Pregunta de relación espacial generada y corregida",
+  "pass": true,
+  "detail": "¿«Ramo medial de la arteria segmentaria superior derecha» es superior o inferior respecto a «Vena yugular ante"
+ },
+ {
+  "name": "Embriología: cronología por semanas con aviso de esquema",
+  "pass": true,
+  "detail": "{\"n\":9,\"badge\":\"Esquemas educativos de referencia · no son modelos embriológicos tridimensionales\"}"
+ },
+ {
+  "name": "Enlace al modelo de embarazo (cambia a modelo femenino)",
+  "pass": true,
+  "detail": "{\"sex\":\"female\",\"preg\":true,\"mode\":\"explore\"}"
+ },
+ {
+  "name": "Sin errores de JavaScript",
+  "pass": true,
+  "detail": ""
+ }
+]

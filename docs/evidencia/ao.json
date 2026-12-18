@@ -1,0 +1,29 @@
+{
+ "pass": true,
+ "first": {
+  "ao": false,
+  "ms": 2369.899999999907,
+  "n": 2
+ },
+ "after": [
+  {
+   "ao": false,
+   "ms": 2370,
+   "auto": 2370,
+   "n": 2
+  },
+  {
+   "ao": false,
+   "ms": 2370,
+   "auto": 2370,
+   "n": 2
+  },
+  {
+   "ao": false,
+   "ms": 2370,
+   "auto": 2370,
+   "n": 2
+  }
+ ],
+ "errors": []
+}
