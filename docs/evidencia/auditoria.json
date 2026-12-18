@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-18T06:00:39.634Z",
+ "env": "Chromium (Playwright) · ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL 4.5)",
+ "results": [
+  {
+   "name": "Progreso: denominador estable (antes/después del detalle)",
+   "pass": true,
+   "detail": "3499 / 3499"
+  },
+  {
+   "name": "Lateralidad: flexor corto del pulgar y ligamento temporomandibular lateral",
+   "pass": true,
+   "detail": "Músculo flexor corto del pulgar derecho x=-0.279 | Músculo flexor corto del pulgar izquierdo x=0.279 | Ligamento temporomandibular lateral derecho x=-0.055 | Ligamento temporomandibular lateral izquierdo x=0.053"
+  },
+  {
+   "name": "Lateralidad: ninguna pieza bilateral invertida en el modelo cargado",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Buscador: «corazón» aparece en modo detallado",
+   "pass": true,
+   "detail": "ESTRUCTURAS / Corazón / Cor · Cardiovascular · conjunto de 28 piezas"
+  },
+  {
+   "name": "Selección de un órgano compuesto: todas sus piezas como conjunto",
+   "pass": true,
+   "detail": "Corazón · 28 piezas"
+  },
+  {
+   "name": "Etiquetas: no se muestran etiquetas de órganos ocultos bajo la piel",
+   "pass": true,
+   "detail": "[\"skin\"]"
+  },
+  {
+   "name": "Capas + corte: estructuras internas visibles en el plano de corte con la piel puesta",
+   "pass": true,
+   "detail": "internas visibles: 2338"
+  },
+  {
+   "name": "Capas + corte: la selección no devuelve geometría recortada",
+   "pass": true,
+   "detail": "pieza: null"
+  },
+  {
+   "name": "Mallas: sin triángulos degenerados (≤ precisión de cuantización)",
+   "pass": true,
+   "detail": "24 triángulos de área ~0 tras cuantizar"
+  },
+  {
+   "name": "Nombres latinos: cobertura de piezas detalladas",
+   "pass": true,
+   "detail": "2691/3368 (80 %)"
+  },
+  {
+   "name": "Modelo femenino: carga sin estructuras exclusivamente masculinas",
+   "pass": true,
+   "detail": "3537 estructuras; masculinas: 0"
+  },
+  {
+   "name": "Sin errores de JavaScript (WebGL)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Sin WebGL: aviso visible y fichas accesibles por búsqueda",
+   "pass": true,
+   "detail": "MUSCULAR · Parte profunda del masetero derecha · Pars profunda masseteris · Deep part of masseter (right) · Ficha · Tuto"
+  },
+  {
+   "name": "Sin WebGL: sin errores de JavaScript",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

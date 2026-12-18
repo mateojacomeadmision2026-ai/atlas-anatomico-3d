@@ -1,0 +1,61 @@
+[
+ {
+  "name": "Búsqueda por sinónimo (epónimo)",
+  "pass": true,
+  "detail": "Trompa auditiva derecha"
+ },
+ {
+  "name": "Búsqueda por función",
+  "pass": true,
+  "detail": "Músculo temporal derecho / Musculus temporalis · Muscular · coincide por región, sistema, lado o función"
+ },
+ {
+  "name": "Búsqueda sin coincidencias no produce errores",
+  "pass": true
+ },
+ {
+  "name": "Ficha universitaria: campos completos con estado «pendiente» explícito",
+  "pass": true,
+  "detail": "27 campos · 8 pendientes · Identificador estableZ-Anatomy:deep_part_of_masseter_r"
+ },
+ {
+  "name": "Cuaderno: nota, favorito, lista y captura anotada guardados",
+  "pass": true,
+  "detail": "{\"notas\":1,\"favs\":1,\"listas\":[\"Examen parcial\"],\"capturas\":1}"
+ },
+ {
+  "name": "Examen en modo sin etiquetas: se registra en el historial y restaura las etiquetas",
+  "pass": true,
+  "detail": "{\"t\":1797573295541,\"type\":\"fn\",\"scope\":\"all\",\"n\":5,\"score\":1,\"secs\":35,\"nolabels\":true}"
+ },
+ {
+  "name": "Progreso: distingue dominadas, practicadas, solo vistas y pendientes",
+  "pass": true,
+  "detail": "0 Dominadas | 5 Practicadas | 1 Solo vistas | 3493 Pendientes"
+ },
+ {
+  "name": "Copia de seguridad exportada con progreso, notas y capturas",
+  "pass": true,
+  "detail": "83 KB · claves: prog, fc, notes, favs, lists, hist, exams, studyTime, sex, welcomed, hinted"
+ },
+ {
+  "name": "Importación: rechaza archivos no válidos o manipulados",
+  "pass": true,
+  "detail": "No se importó. Datos inválidos en «evil». Datos inválidos en «prog». Hay capturas dañadas, repetidas o demasiado grandes."
+ },
+ {
+  "name": "Importación: restaura la copia en otro navegador",
+  "pass": true,
+  "detail": "{\"notes\":1,\"exams\":1}"
+ },
+ {
+  "name": "Exportación de flashcards compatible con Anki",
+  "pass": true,
+  "detail": "\"Parte profunda del masetero derecha\";\"<i>Pars profunda masseteris</i><br>Deep part of masseter (rig"
+ },
+ {
+  "name": "Sin errores de JavaScript",
+  "pass": true,
+  "detail": ""
+ }
+]

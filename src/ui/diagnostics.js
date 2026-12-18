@@ -25,8 +25,32 @@ export function bindMonitor(root,v){
   if(v.bench){v.bench.abort();return}
   if(!v.detailLoaded){msg.textContent='Activa el detalle y espera a que se cargue.';return}
   v.bench=new AbortController();btn.textContent='Cancelar prueba';
-  try{await benchmark(v,t=>msg.textContent=t,v.bench.signal);msg.textContent='Prueba terminada. Exporta el JSON para conservarla.'}
+  const dialog=document.createElement('dialog');
+  dialog.id='benchDialog';
+  dialog.setAttribute('aria-label','Prueba de rendimiento');
+  dialog.innerHTML='<span role="status">Preparando el visor…</span><button class="btn">Cancelar</button>';
+  const panels=[...document.querySelectorAll('#main .dock:not([hidden])')];
+  const controller=v.bench;
+  dialog.querySelector('button').onclick=()=>controller.abort();
+  dialog.oncancel=e=>{e.preventDefault();controller.abort()};
+  const scroll=root.querySelector('.dbody'),position=scroll?.scrollTop;
+  document.body.append(dialog);
+  try{
+   const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   for(const el of panels)el.hidden=true;
+   if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
+   await frame();await frame();
+   await benchmark(v,t=>dialog.querySelector('span').textContent=t,controller.signal);
+   const {interno,css,dpr,perfil,activo}=diagnostics(v);
+   v.lastBench.visor={interno,css,dpr,perfil,activo};
+   msg.textContent='Prueba terminada. Exporta el JSON para conservarla.';
+  }
   catch(e){msg.textContent=e.message}
-  finally{v.bench=null;btn.textContent='Ejecutar prueba';render()}
+  finally{
+   dialog.remove();
+   for(const el of panels)el.hidden=false;
+   if(scroll)scroll.scrollTop=position;
+   v.bench=null;btn.textContent='Ejecutar prueba';btn.focus({preventScroll:true});render();
+  }
  };
 }

@@ -1,0 +1,47 @@
+[
+ {
+  "name": "Catálogo: 8 regiones con miniaturas generadas del modelo",
+  "pass": true,
+  "detail": "8 miniaturas · 985 estructuras, 733 estructuras, 259 estructuras, 242 estructuras, 465 estructuras, 547 estructuras, 625 estructuras, 3391 estructuras"
+ },
+ {
+  "name": "Región Tórax: solo se dibujan estructuras de la región",
+  "pass": true,
+  "detail": "677 visibles de 733 en la región · chip «Tórax»"
+ },
+ {
+  "name": "Filtro por sistema: Tórax cardiovascular",
+  "pass": true,
+  "detail": "309 estructuras"
+ },
+ {
+  "name": "Multiselección: 3 estructuras seleccionadas y aisladas",
+  "pass": true,
+  "detail": "3 seleccionadas · visibles tras aislar: 3"
+ },
+ {
+  "name": "Deshacer / rehacer",
+  "pass": true,
+  "detail": "tras deshacer: 309 visibles · tras rehacer: 3"
+ },
+ {
+  "name": "Corte oblicuo con orientación ajustable",
+  "pass": true,
+  "detail": "{\"axis\":\"oblicuo\",\"n\":[-0.81,-0.34,-0.47]}"
+ },
+ {
+  "name": "Guardar configuración personalizada",
+  "pass": true,
+  "detail": "[\"Prueba\"]"
+ },
+ {
+  "name": "Modo concentración oculta la interfaz",
+  "pass": true,
+  "detail": "{\"on\":true,\"top\":\"none\"}"
+ },
+ {
+  "name": "Sin errores de JavaScript",
+  "pass": true,
+  "detail": ""
+ }
+]

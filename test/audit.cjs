@@ -1,4 +1,4 @@
-// Pruebas de regresión de la auditoría técnica (navegador emulado: Chromium + SwiftShader, sin GPU física).
+// Pruebas de regresión de la auditoría técnica (navegador emulado: Chromium).
 // Uso: node test/audit.cjs [salida.json]
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const FILE = 'file://' + path.resolve(__dirname, '../dist/atlas-anatomico-3d-standalone.html');
@@ -70,6 +70,7 @@ const dismiss = p => p.click('#wgo').catch(() => { });
   const fem = await p.evaluate(() => ({ n: atlas.viewer.S.size, male: [...atlas.viewer.S.keys()].filter(k => /prostat|\btestis|\btestic|penis/i.test(atlas.STRUCT[k]?.en || '')).length }));
   ok('Modelo femenino: carga sin estructuras exclusivamente masculinas', fem.n > 2000 && fem.male === 0, `${fem.n} estructuras; masculinas: ${fem.male}`);
   ok('Sin errores de JavaScript (WebGL)', errs.length === 0, errs.slice(0, 3).join(' | '));
+  const env=await p.evaluate(()=>{const gl=atlas.viewer.renderer.getContext(),ext=gl.getExtension("WEBGL_debug_renderer_info");return "Chromium (Playwright) · "+gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER)});
   await b.close();
 
   // sin WebGL: el contenido académico sigue disponible
@@ -82,7 +83,7 @@ const dismiss = p => p.click('#wgo').catch(() => { });
   ok('Sin WebGL: aviso visible y fichas accesibles por búsqueda', nogl.isNull && nogl.notice && /masetero/i.test(card2 || ''), (card2 || '').replace(/\n+/g, ' · ').slice(0, 120));
   ok('Sin WebGL: sin errores de JavaScript', e2.length === 0, e2.slice(0, 3).join(' | '));
   await b2.close();
-  const out = process.argv[2]; if (out) fs.writeFileSync(out, JSON.stringify({ date: new Date().toISOString(), env: 'Chromium (Playwright) + SwiftShader, emulado, sin GPU física', results }, null, 1));
+  const out = process.argv[2]; if (out) fs.writeFileSync(out, JSON.stringify({ date: new Date().toISOString(), env, results }, null, 1));
   console.log(`\n${results.filter(r => r.pass).length}/${results.length} pruebas superadas`);
   if(!results.every(r=>r.pass))process.exitCode=1;
 })().catch(e => { console.log('ERROR', e.message); process.exit(1); });

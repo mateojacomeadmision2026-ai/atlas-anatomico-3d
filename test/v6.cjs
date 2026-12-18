@@ -65,9 +65,15 @@ let disconnected=false;const server=http.createServer((req,res)=>{
  }
  const frame=()=>p.evaluate(()=>atlas.viewer.renderer.info.render.frame);
  const idle=await frame();await p.waitForTimeout(1300);report.reposo=(await frame())-idle;assert.equal(report.reposo,0);
- await click('#aboutBtn');await click('#diagnostic summary');await click('#monitorOn');await click('#runBench');
+ await click('#aboutBtn');await click('#diagnostic summary');await click('#monitorOn');await settle();
+ report.altoPanel=await p.evaluate(()=>atlas.viewer.renderer.domElement.clientHeight);
+ assert(report.altoPanel>=200);
+ await click('#runBench');await p.waitForSelector('#benchDialog button');await click('#benchDialog button');
+ await p.waitForFunction(()=>!atlas.viewer.bench);await click('#runBench');
  await p.waitForFunction(()=>atlas.viewer.lastBench&&!atlas.viewer.bench);
  const [dl]=await Promise.all([p.waitForEvent('download'),click('#saveReport')]);await dl.saveAs(out+'/monitor.json');report.escenarios=Object.keys(JSON.parse(fs.readFileSync(out+'/monitor.json')).prueba.escenarios);
+ report.visor=JSON.parse(fs.readFileSync(out+'/monitor.json')).prueba.visor;
+ assert(report.visor.css[1]>report.altoPanel&&report.visor.css[1]>=400);
  assert(report.escenarios.length>=7);await click('#rclose');
  report.corrupto=await p.evaluate(async()=>{
   const name=(await caches.keys()).find(k=>k.startsWith('corpus3d:'));

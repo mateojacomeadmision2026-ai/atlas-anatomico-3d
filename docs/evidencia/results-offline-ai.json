@@ -1,0 +1,32 @@
+[
+ {
+  "name": "PWA: service worker activo y aplicación precacheada",
+  "pass": true,
+  "detail": "{\"active\":true,\"cache\":\"corpus3d:http://localhost:8765/:6.0.0-dev.1-+0Rmaig03GCF6vZn3QBy\",\"entries\":[\"/index.html\",\"/icon.svg\",\"/manifest.webmanifest\",\"/packs/male-lite.bin\",\"/packs/female-lite.bin\",\"/packs/male-full.bin\",\"/packs/female-full.bin\",\"/packs/detail-male.bin\",\"/packs/z-male.bin\"]}"
+ },
+ {
+  "name": "PWA: se vuelve a abrir sin conexión (servidor apagado y red desactivada)",
+  "pass": true,
+  "detail": "{\"n\":191,\"title\":\"Atlas Anatómico 3D\"}"
+ },
+ {
+  "name": "Descarga desde la app: archivo completo que abre sin red",
+  "pass": true,
+  "detail": "14.1 MB · 191 estructuras · 6 paquetes de modelos"
+ },
+ {
+  "name": "IA opcional (ollama): pregunta enviada con contexto y respuesta mostrada",
+  "pass": true,
+  "detail": "petición a /api/chat con modelo «modelo-de-prueba»"
+ },
+ {
+  "name": "IA opcional (openai): pregunta enviada con contexto y respuesta mostrada",
+  "pass": true,
+  "detail": "petición a /v1/chat/completions con modelo «modelo-de-prueba»"
+ },
+ {
+  "name": "Sin IA configurada: el atlas funciona y lo explica",
+  "pass": true,
+  "detail": "El tutor de IA es opcional y está desactivado. Puedes configurarlo en Ajustes (Ollama local, un servidor compa"
+ }
+]

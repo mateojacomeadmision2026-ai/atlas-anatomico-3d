@@ -1,0 +1,286 @@
+{
+  "modelos": [
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 169808149,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 9838.899999999907
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 159312194,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 12565.800000000047
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 159617513,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 14505
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 158943509,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 11558.5
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 159511945,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 10378.200000000186
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 313149914,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 12345.899999999907
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 159404433,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 15488.399999999907
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 161914090,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 17981.5
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 160144625,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 15641.5
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 298636974,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 13683.600000000093
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 160408857,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 12535.399999999907
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 311262741,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 18401.900000000373
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 157787367,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 14793.700000000186
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 157667386,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 12829.299999999814
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 158881843,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 11553.799999999814
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 322805696,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 7505.299999999814
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 159499651,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 15708.700000000186
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 159228654,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 17318.799999999814
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 159331623,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 14070.799999999814
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 159357438,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 19319.30000000028
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 157806139,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 18030.700000000186
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 158725630,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 20672.899999999907
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 160328910,
+      "lod": 199,
+      "decoder": "Principal",
+      "ms": 19274.799999999814
+    }
+  ],
+  "errores": [],
+  "rafaga": 20,
+  "cambios": 20,
+  "acciones": {
+    "selecciones": 50,
+    "aislamientos": 20,
+    "sistemas": 30,
+    "paneles": 6,
+    "laboratorio": 6
+  },
+  "toque": {
+    "key": "fma7487",
+    "raycastMS": 123.5
+  },
+  "contexto": true,
+  "reposo": 0,
+  "escenarios": [
+    "Rotación corporal · 20 s",
+    "Cabeza",
+    "Mano",
+    "Corazón",
+    "Transparencias",
+    "Etiquetas",
+    "Corte",
+    "Restauración"
+  ],
+  "corrupto": 503,
+  "recuperado": true,
+  "ok": true
+}

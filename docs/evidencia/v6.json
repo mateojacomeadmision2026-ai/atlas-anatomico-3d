@@ -1,0 +1,102 @@
+{
+  "modelos": [
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 142400950,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 15853.100000000093
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 272,
+      "textures": 0,
+      "bytesJS": 159618322,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 15787.599999999627
+    },
+    {
+      "sex": "female",
+      "n": 3537,
+      "detalle": 3337,
+      "geometries": 244,
+      "textures": 0,
+      "bytesJS": 160408017,
+      "lod": 198,
+      "decoder": "Worker",
+      "ms": 19962.399999999907
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 159396712,
+      "lod": 199,
+      "decoder": "Worker",
+      "ms": 15811.799999999814
+    },
+    {
+      "sex": "male",
+      "n": 3559,
+      "detalle": 3368,
+      "geometries": 242,
+      "textures": 0,
+      "bytesJS": 161868165,
+      "lod": 199,
+      "decoder": "Principal",
+      "ms": 12464.799999999814
+    }
+  ],
+  "errores": [],
+  "rafaga": 20,
+  "cambios": 2,
+  "acciones": {
+    "selecciones": 50,
+    "aislamientos": 20,
+    "sistemas": 30,
+    "paneles": 6,
+    "laboratorio": 6
+  },
+  "toque": {
+    "key": "fma7487",
+    "raycastMS": 68.79999999981374
+  },
+  "contexto": true,
+  "reposo": 0,
+  "altoPanel": 222,
+  "escenarios": [
+    "Rotación corporal · 20 s",
+    "Cabeza",
+    "Mano",
+    "Corazón",
+    "Transparencias",
+    "Etiquetas",
+    "Corte",
+    "Restauración"
+  ],
+  "visor": {
+    "interno": [
+      1025,
+      555
+    ],
+    "css": [
+      820,
+      444
+    ],
+    "dpr": 1.25,
+    "perfil": "auto",
+    "activo": "ligero"
+  },
+  "corrupto": 503,
+  "recuperado": true,
+  "ok": true
+}

@@ -585,7 +585,8 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
  :root{--top:60px}
  #main{--lower:74px;--upper:calc(var(--top) + env(safe-area-inset-top,0px) + 66px)}
  #main.sheetOpen{--lower:var(--sheet);--upper:calc(var(--top) + env(safe-area-inset-top,0px))}
- #main .dock{bottom:0;top:auto;border-radius:18px 18px 0 0;max-height:calc(100% - var(--upper) - 44px)}
+ #main .dock{bottom:0;top:auto;border-radius:18px 18px 0 0;height:calc((100% - var(--upper)) * .47);max-height:calc((100% - var(--upper)) * .62)}
+ #main .dock.tall{height:calc((100% - var(--upper)) * .62)}
  #main #layerbar{left:50%;top:calc(var(--top) + env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);flex-direction:row;padding:3px;max-width:100%;overflow-x:auto}
  #main #layerbar button{gap:7px;padding:6px 11px;min-height:42px;flex:none}
  .sheetOpen #zoomRail,.sheetOpen #orientation,.sheetOpen #tools,.sheetOpen #layerbar{display:none}
@@ -628,3 +629,6 @@ details.ficha[open] > summary { border-radius: 12px 12px 0 0; } details.ficha .h
 }
 
 #glStatus{position:absolute;z-index:90;top:var(--upper);left:50%;transform:translateX(-50%);padding:12px;background:var(--panel);color:var(--ink);border-radius:8px}
+
+#benchDialog{position:fixed;inset:env(safe-area-inset-top,0px) 0 auto;margin:6px auto;display:flex;align-items:center;gap:12px;border-radius:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 10px;max-width:95%;font-size:13px}
+#benchDialog::backdrop{background:transparent}
